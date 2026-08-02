@@ -1,0 +1,29 @@
+CREDITS — SEC
+==============
+
+Copyright (C) 2026 chenkor
+https://github.com/chenkor
+
+This project is licensed under the GNU Affero General Public License
+v3.0 or later (AGPL-3.0-or-later). See LICENSE.
+
+Additional attribution requirement
+----------------------------------
+You may modify, fork, and redistribute this software under the AGPL.
+As an additional requirement under AGPL section 7 (Additional Terms),
+you must preserve the author credit to **chenkor** in:
+
+  • this CREDITS file (or an equivalent credits file),
+  • the project README (or equivalent user-facing documentation),
+  • and any in-app / in-UI “about”, “credits”, or license screen
+    that lists authors or contributors.
+
+Removing, renaming, or obscuring the “chenkor” credit is not permitted
+in derivatives that you distribute or make available over a network.
+Adding further contributors alongside chenkor is welcome and encouraged.
+
+Contact / upstream
+------------------
+https://github.com/chenkor/sec-android
+Companion desktop app: https://github.com/chenkor/sec-desktop
+(when published)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#070807</color>
+    <color name="bg2">#0E100E</color>
+    <color name="panel">#141814</color>
+    <color name="panel_hi">#1C221C</color>
+    <color name="ink">#F4F7F0</color>
+    <color name="muted">#8A9384</color>
+    <color name="line">#2A322A</color>
+    <color name="accent">#3DFF9A</color>
+    <color name="accent_dim">#163526</color>
+    <color name="danger">#FF6B4A</color>
+    <color name="bubble_out">#1A3D2A</color>
+    <color name="bubble_in">#1A1D1A</color>
+    <color name="gate_glow">#1A3D2A</color>
+    <color name="status_wait">#F0C45A</color>
+    <color name="status_wait_dim">#3A3018</color>
+    <color name="status_off">#7A7A7A</color>
+    <color name="status_off_dim">#222222</color>
+    <color name="badge">#3DFF9A</color>
+    <color name="rec_bg">#14100E</color>
+    <color name="hud_dim">#1C221C</color>
+</resources>

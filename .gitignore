@@ -1,0 +1,26 @@
+# Gradle / IDE
+.gradle/
+.idea/
+*.iml
+local.properties
+captures/
+.DS_Store
+
+# Build outputs
+app/build/
+build/
+dist/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Signing secrets — NEVER commit
+keystore/
+keystore.properties
+*.jks
+*.keystore
+
+# Misc
+*.log
+*.hprof
