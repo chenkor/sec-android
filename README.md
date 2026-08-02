@@ -13,7 +13,7 @@ Messagerie Nostr privée — coffre local, Tor intégré.
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B%20(API%2026)-3DDC84)](#compilation)
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.10-informational)](#)
 
-`com.sec.vault` · [SEC Desktop](https://github.com/chenkor/sec-desktop)
+`com.sec.vault` · [SEC Desktop](https://github.com/chenkor/sec-desktop) (accès anticipé)
 
 </div>
 
@@ -21,7 +21,7 @@ Messagerie Nostr privée — coffre local, Tor intégré.
 
 Client Android du produit **SEC** : messagerie Nostr sans compte central ni serveur propriétaire. Identité dans un coffre chiffré local. Trafic optionnellement via Tor embarqué. Repli Bluetooth P2P hors réseau IP.
 
-Protocole : DMs **NIP-17** / gift-wrap **NIP-59**, chiffrement **NIP-44**. Interopérable avec [SEC Desktop](https://github.com/chenkor/sec-desktop) (même identité Nostr, canaux privés et DMs).
+Protocole : DMs **NIP-17** / gift-wrap **NIP-59**, chiffrement **NIP-44**. Interopérable avec [SEC Desktop](https://github.com/chenkor/sec-desktop) (accès anticipé ; même identité Nostr, canaux privés et DMs).
 
 ## Fonctionnalités
 
@@ -116,7 +116,7 @@ com.sec.vault
 | Dépôt | Rôle |
 | --- | --- |
 | [sec-android](https://github.com/chenkor/sec-android) | Client Android (ce dépôt) |
-| [sec-desktop](https://github.com/chenkor/sec-desktop) | Client Electron (Windows / Linux) |
+| [sec-desktop](https://github.com/chenkor/sec-desktop) | Client Electron (Windows / Linux) — accès anticipé |
 
 ## Licence
 
