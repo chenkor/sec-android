@@ -237,7 +237,7 @@ public class ShellFragment extends Fragment implements NostrService.UiListener {
             badge.clearNumber();
         }
 
-        // Pending channel invites → badge on Canaux.
+        // Pending channel invites → badge on Channels.
         int invites = SecApp.get().store().pendingInvites().size();
         BadgeDrawable chanBadge = nav.getOrCreateBadge(R.id.nav_channels);
         chanBadge.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.accent));

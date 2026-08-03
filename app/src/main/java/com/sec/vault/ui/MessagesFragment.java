@@ -146,7 +146,7 @@ public class MessagesFragment extends Fragment implements NostrService.UiListene
                 return ctx.getString(R.string.new_conversation);
             }
             String t = raw.trim();
-            if (t.contains("Message vocal") || t.startsWith("🎤") || "Audio".equalsIgnoreCase(t)) {
+            if (t.contains("Message vocal") || t.contains("Voice message") || t.startsWith("🎤") || "Audio".equalsIgnoreCase(t)) {
                 return ctx.getString(R.string.voice_preview);
             }
             return raw;

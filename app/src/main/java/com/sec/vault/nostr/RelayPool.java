@@ -105,7 +105,7 @@ public final class RelayPool {
         if (httpPort > 0) {
             proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", httpPort));
             proxyLive = true;
-            proxyLabel = "Tor :" + httpPort;
+            proxyLabel = "Tor:" + httpPort;
         } else if (socksPort > 0) {
             proxy = new Proxy(Proxy.Type.SOCKS, new InetSocketAddress("127.0.0.1", socksPort));
             proxyLive = true;

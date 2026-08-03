@@ -65,14 +65,14 @@ public class GateFragment extends Fragment {
             showImport = !showImport;
             if (showImport) {
                 Motion.reveal(importKey);
-                toggle.setText("Annuler");
+                toggle.setText("Cancel");
                 importKey.post(() -> {
                     importKey.requestFocus();
                     scrollToView(importKey);
                 });
             } else {
                 Motion.hide(importKey);
-                toggle.setText("Importer une clé");
+                toggle.setText("Import a key");
             }
         });
 
@@ -109,7 +109,7 @@ public class GateFragment extends Fragment {
             Vault.UnlockResult res = act.vault().unlock(pwd);
             enterApp(act, res);
         } catch (Exception e) {
-            err.setText(e.getMessage() == null ? "erreur" : e.getMessage());
+            err.setText(e.getMessage() == null ? "error" : e.getMessage());
             Motion.start(err, R.anim.fade_slide_up);
         }
     }
@@ -125,11 +125,11 @@ public class GateFragment extends Fragment {
                             try {
                                 Cipher c = result.getCryptoObject() != null
                                         ? result.getCryptoObject().getCipher() : null;
-                                if (c == null) throw new IllegalStateException("Cipher manquant");
+                                if (c == null) throw new IllegalStateException("Missing cipher");
                                 Vault.UnlockResult res = act.vault().completeBiometricUnlockPacked(c);
                                 enterApp(act, res);
                             } catch (Exception e) {
-                                err.setText(e.getMessage() == null ? "erreur" : e.getMessage());
+                                err.setText(e.getMessage() == null ? "error" : e.getMessage());
                             }
                         }
 
@@ -140,18 +140,18 @@ public class GateFragment extends Fragment {
 
                         @Override
                         public void onAuthenticationFailed() {
-                            err.setText("Empreinte non reconnue");
+                            err.setText("Fingerprint not recognized");
                         }
                     });
             BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Déverrouiller SEC")
-                    .setSubtitle("Clé Keystore protégée par biométrie")
+                    .setTitle("Unlock SEC")
+                    .setSubtitle("Keystore key protected by biometrics")
                     .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
                             | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                     .build();
             prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
         } catch (Exception e) {
-            err.setText(e.getMessage() == null ? "Biométrie indisponible" : e.getMessage());
+            err.setText(e.getMessage() == null ? "Biometrics unavailable" : e.getMessage());
         }
     }
 
@@ -216,7 +216,7 @@ public class GateFragment extends Fragment {
             enterApp(act, res);
         } catch (Exception e) {
             importKey.setText("");
-            err.setText(e.getMessage() == null ? "erreur" : e.getMessage());
+            err.setText(e.getMessage() == null ? "error" : e.getMessage());
             Motion.reveal(err);
         }
     }
@@ -226,7 +226,7 @@ public class GateFragment extends Fragment {
             SecApp.get().store().unlock(res.dataKey);
             act.circles().preferStoreIdentity(res.identity);
             act.nostr().start(act.vault().getIdentity());
-            Toast.makeText(requireContext(), "Déverrouillé", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Unlocked", Toast.LENGTH_SHORT).show();
             act.showShell();
         } catch (Exception e) {
             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
@@ -240,7 +240,7 @@ public class GateFragment extends Fragment {
                         | BiometricManager.Authenticators.BIOMETRIC_WEAK
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         if (can != BiometricManager.BIOMETRIC_SUCCESS) {
-            err.setText("Empreinte / biométrie indisponible");
+            err.setText("Fingerprint / biometrics unavailable");
             return;
         }
         Executor executor = ContextCompat.getMainExecutor(requireContext());
@@ -258,12 +258,12 @@ public class GateFragment extends Fragment {
 
                     @Override
                     public void onAuthenticationFailed() {
-                        err.setText("Empreinte non reconnue");
+                        err.setText("Fingerprint not recognized");
                     }
                 });
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Déverrouiller SEC")
-                .setSubtitle("Empreinte ou verrouillage appareil")
+                .setTitle("Unlock SEC")
+                .setSubtitle("Fingerprint or device lock")
                 .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
                         | BiometricManager.Authenticators.BIOMETRIC_WEAK
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL)

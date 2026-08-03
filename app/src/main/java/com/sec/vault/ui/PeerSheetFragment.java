@@ -75,7 +75,7 @@ public class PeerSheetFragment extends BottomSheetDialogFragment {
         try {
             npub = Bech32.encode("npub", Hex.decode(pubkey));
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "Profil invalide", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Invalid profile", Toast.LENGTH_SHORT).show();
             dismissAllowingStateLoss();
             return;
         }
@@ -111,7 +111,7 @@ public class PeerSheetFragment extends BottomSheetDialogFragment {
 
         btnCopy.setOnClickListener(v -> {
             SecureClipboard.copy(requireContext(), "npub", npub);
-            Toast.makeText(requireContext(), "npub copié", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "npub copied", Toast.LENGTH_SHORT).show();
         });
 
         btnClose.setOnLongClickListener(v -> {
@@ -127,8 +127,8 @@ public class PeerSheetFragment extends BottomSheetDialogFragment {
                 }
             }
             new AlertDialog.Builder(requireContext())
-                    .setTitle("Relay privé")
-                    .setMessage("wss:// auto-hébergé pour ce contact. Les DMs y seront aussi publiés.")
+                    .setTitle("Private relay")
+                    .setMessage("Self-hosted wss:// for this contact. DMs will also be published there.")
                     .setView(input)
                     .setPositiveButton("OK", (d, w) -> {
                         try {
@@ -139,13 +139,13 @@ public class PeerSheetFragment extends BottomSheetDialogFragment {
                             c.relayUrl = url.isEmpty() ? "" : url;
                             SecApp.get().store().upsertContact(c);
                             Toast.makeText(requireContext(),
-                                    url.isEmpty() ? "Relay retiré" : "Relay privé enregistré",
+                                    url.isEmpty() ? "Relay removed" : "Private relay saved",
                                     Toast.LENGTH_SHORT).show();
                         } catch (Exception e) {
                             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                         }
                     })
-                    .setNegativeButton("Annuler", null)
+                    .setNegativeButton("Cancel", null)
                     .show();
             return true;
         });

@@ -298,12 +298,12 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
 
     private void toggleVoice(LocalStore.ChatMessage m) {
         if (m.audioPath == null) {
-            Toast.makeText(requireContext(), "Audio indisponible", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Audio unavailable", Toast.LENGTH_SHORT).show();
             return;
         }
         File f = new File(m.audioPath);
         if (!f.exists()) {
-            Toast.makeText(requireContext(), "Fichier audio manquant", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Audio file missing", Toast.LENGTH_SHORT).show();
             return;
         }
         try {

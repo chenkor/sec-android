@@ -11,26 +11,26 @@ public final class TimeFmt {
         if (tsMs <= 0) return "";
         long now = System.currentTimeMillis();
         long diff = Math.max(0, now - tsMs);
-        if (diff < TimeUnit.MINUTES.toMillis(1)) return "à l’instant";
+        if (diff < TimeUnit.MINUTES.toMillis(1)) return "just now";
         if (diff < TimeUnit.HOURS.toMillis(1)) {
             long m = TimeUnit.MILLISECONDS.toMinutes(diff);
-            return "il y a " + m + " min";
+            return m + " min ago";
         }
         if (diff < TimeUnit.DAYS.toMillis(1)) {
             long h = TimeUnit.MILLISECONDS.toHours(diff);
-            return "il y a " + h + " h";
+            return h + " h ago";
         }
         if (diff < TimeUnit.DAYS.toMillis(7)) {
             long d = TimeUnit.MILLISECONDS.toDays(diff);
-            return "il y a " + d + " j";
+            return d + " d ago";
         }
-        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.FRENCH);
+        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.ENGLISH);
         return df.format(new java.util.Date(tsMs));
     }
 
     public static String clock(long tsMs) {
         if (tsMs <= 0) return "";
-        return new java.text.SimpleDateFormat("HH:mm", Locale.FRENCH)
+        return new java.text.SimpleDateFormat("HH:mm", Locale.ENGLISH)
                 .format(new java.util.Date(tsMs));
     }
 
@@ -39,10 +39,10 @@ public final class TimeFmt {
         java.util.Calendar then = java.util.Calendar.getInstance();
         then.setTimeInMillis(tsMs);
         java.util.Calendar now = java.util.Calendar.getInstance();
-        if (sameDay(then, now)) return "Aujourd’hui";
+        if (sameDay(then, now)) return "Today";
         now.add(java.util.Calendar.DAY_OF_YEAR, -1);
-        if (sameDay(then, now)) return "Hier";
-        return new java.text.SimpleDateFormat("EEEE d MMMM", Locale.FRENCH)
+        if (sameDay(then, now)) return "Yesterday";
+        return new java.text.SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH)
                 .format(new java.util.Date(tsMs));
     }
 

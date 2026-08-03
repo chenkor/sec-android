@@ -434,7 +434,7 @@ public final class LocalStore {
     public ChannelRec createChannel(String title, String myPubHex) {
         requireUnlocked();
         String name = title == null ? "" : title.trim();
-        if (name.isEmpty()) throw new IllegalArgumentException("Nom requis");
+        if (name.isEmpty()) throw new IllegalArgumentException("Name required");
         if (name.length() > 48) name = name.substring(0, 48);
         String id = Channels.uniqueId(name, this);
         Set<String> hidden = channelHidden();
@@ -460,7 +460,7 @@ public final class LocalStore {
     /** Join a channel after accepting an invite. */
     public ChannelRec joinChannel(String id, String title, String myPub, String inviterPub) {
         requireUnlocked();
-        if (!Channels.isValidId(id)) throw new IllegalArgumentException("Canal invalide");
+        if (!Channels.isValidId(id)) throw new IllegalArgumentException("Invalid channel");
         Set<String> hidden = channelHidden();
         hidden.remove(id);
         writeStringSet("channels_hidden", hidden);
@@ -931,7 +931,7 @@ public final class LocalStore {
     }
 
     private void requireUnlocked() {
-        if (!isUnlocked()) throw new IllegalStateException("Coffre verrouillé");
+        if (!isUnlocked()) throw new IllegalStateException("Vault locked");
     }
 
     private List<NostrEvent> loadEvents(String key) {

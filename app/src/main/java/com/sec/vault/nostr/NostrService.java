@@ -207,7 +207,7 @@ public final class NostrService implements RelayPool.Listener {
                 }
                 pushStatus();
                 for (UiListener l : ui) {
-                    l.onTransportAlert(message == null ? "Erreur Tor intégré" : message);
+                    l.onTransportAlert(message == null ? "Built-in Tor error" : message);
                 }
             }
         });
@@ -245,7 +245,7 @@ public final class NostrService implements RelayPool.Listener {
             return;
         }
         for (UiListener l : ui) {
-            l.onTransportAlert("Wi‑Fi et données mobiles indisponibles — bascule en Bluetooth P2P (chaque appareil est serveur).");
+            l.onTransportAlert("Wi‑Fi and mobile data unavailable — switching to Bluetooth P2P (each device is a server).");
             l.onBluetoothSetupNeeded();
         }
         // Mesh starts after Activity grants perms via startBluetoothMeshNow()
@@ -256,7 +256,7 @@ public final class NostrService implements RelayPool.Listener {
         if (!btMode.getAndSet(false)) return;
         stopBluetoothMesh();
         for (UiListener l : ui) {
-            l.onTransportAlert("Réseau de retour — relays Internet réactivés.");
+            l.onTransportAlert("Network restored — Internet relays re-enabled.");
             l.onBluetoothModeEnded();
         }
         reconnect();
@@ -346,10 +346,10 @@ public final class NostrService implements RelayPool.Listener {
 
     public void publishChannelPost(String content, String categoryId) throws Exception {
         if (!Channels.isValidId(categoryId)) {
-            throw new IllegalArgumentException("Canal invalide");
+            throw new IllegalArgumentException("Invalid channel");
         }
         if (!store.isChannelMember(categoryId)) {
-            throw new IllegalArgumentException("Tu n’es pas membre de ce canal");
+            throw new IllegalArgumentException("You are not a member of this channel");
         }
         // Only accepted members — never blast all contacts.
         List<String> recipients = new ArrayList<>();
@@ -381,16 +381,16 @@ public final class NostrService implements RelayPool.Listener {
     /** Invite a contact — they must accept before receiving posts. */
     public void inviteToChannel(String channelId, String peerPubHex) throws Exception {
         LocalStore.ChannelRec ch = store.channel(channelId);
-        if (ch == null) throw new IllegalArgumentException("Canal introuvable");
+        if (ch == null) throw new IllegalArgumentException("Channel not found");
         if (peerPubHex == null || peerPubHex.length() != 64) {
-            throw new IllegalArgumentException("Contact invalide");
+            throw new IllegalArgumentException("Invalid contact");
         }
         if (peerPubHex.equalsIgnoreCase(identity.pubHex)) {
-            throw new IllegalArgumentException("C’est toi");
+            throw new IllegalArgumentException("That's you");
         }
         for (String m : store.channelMembers(channelId)) {
             if (peerPubHex.equalsIgnoreCase(m)) {
-                throw new IllegalArgumentException("Déjà membre");
+                throw new IllegalArgumentException("Already a member");
             }
         }
         String payload = MsgCodec.encodeChanInvite(ch.id, ch.title);
@@ -405,7 +405,7 @@ public final class NostrService implements RelayPool.Listener {
                 break;
             }
         }
-        if (inv == null) throw new IllegalArgumentException("Invitation introuvable");
+        if (inv == null) throw new IllegalArgumentException("Invite not found");
         store.joinChannel(inv.id, inv.title, identity.pubHex, inv.fromPub);
         store.removeInvite(channelId);
         sendDmPayload(inv.fromPub, MsgCodec.encodeChanAccept(channelId), "text", true);
@@ -443,9 +443,9 @@ public final class NostrService implements RelayPool.Listener {
 
     /** Voice note — never flooded over Bluetooth P2P (too large). */
     public void sendVoiceDm(String peerPubHex, byte[] aacBytes) throws Exception {
-        if (aacBytes == null || aacBytes.length == 0) throw new IllegalArgumentException("Vocal vide");
+        if (aacBytes == null || aacBytes.length == 0) throw new IllegalArgumentException("Empty voice note");
         if (aacBytes.length > MsgCodec.MAX_VOICE_BYTES) {
-            throw new IllegalArgumentException("Vocal trop long (max ~12s)");
+            throw new IllegalArgumentException("Voice note too long (max ~12s)");
         }
         String payload = MsgCodec.encodeVoice(aacBytes);
         String rumorId = sendDmPayload(peerPubHex, payload, "voice", false);
@@ -623,7 +623,7 @@ public final class NostrService implements RelayPool.Listener {
             npub = Bech32.encode("npub", pub);
         }
         String pubHex = Hex.encode(pub);
-        if (pubHex.equals(identity.pubHex)) throw new IllegalArgumentException("C’est ton propre QR");
+        if (pubHex.equals(identity.pubHex)) throw new IllegalArgumentException("That's your own QR");
         LocalStore.Contact c = new LocalStore.Contact();
         c.pubkey = pubHex;
         c.npub = npub;
@@ -801,13 +801,13 @@ public final class NostrService implements RelayPool.Listener {
                 label = "BT P2P…";
                 kind = "wait";
             } else {
-                label = "Hors ligne · BT";
+                label = "Offline · BT";
                 kind = "off";
             }
         } else if (store.isTorEnabled()) {
             if (!pool.isProxyLive()) {
                 if ("error".equals(torPhase)) {
-                    label = "Tor erreur";
+                    label = "Tor error";
                     kind = "off";
                 } else {
                     label = "Tor…";
@@ -827,10 +827,10 @@ public final class NostrService implements RelayPool.Listener {
             label = "P2P · " + relayOpen;
             kind = "on";
         } else if (relayConnecting || relayTotal > 0) {
-            label = "Connexion…";
+            label = "Connecting…";
             kind = "wait";
         } else {
-            label = "Hors ligne";
+            label = "Offline";
             kind = "off";
         }
         for (UiListener l : ui) {

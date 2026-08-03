@@ -47,7 +47,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:letterSpacing="-0.05"
-                    android:text="Dernier\nrempart"
+                    android:text="Last\nline of defense"
                     android:textAlignment="center"
                     android:textColor="@color/ink"
                     android:textSize="44sp"
@@ -97,7 +97,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:background="@drawable/bg_input"
-                    android:hint="nsec1… ou hex"
+                    android:hint="nsec1… or hex"
                     android:imeOptions="actionDone"
                     android:inputType="textPassword"
                     android:padding="16dp"
@@ -120,7 +120,7 @@
                     android:layout_gravity="center_horizontal"
                     android:layout_marginTop="12dp"
                     android:padding="8dp"
-                    android:text="Importer une clé"
+                    android:text="Import a key"
                     android:textColor="@color/muted" />
 
                 <TextView

@@ -18,8 +18,8 @@ android {
         applicationId = "com.sec.vault"
         minSdk = 26
         targetSdk = 35
-        versionCode = 110
-        versionName = "1.0.0-beta.10"
+        versionCode = 112
+        versionName = "1.0.0-beta.12"
         vectorDrawables.useSupportLibrary = true
 
         ndk {

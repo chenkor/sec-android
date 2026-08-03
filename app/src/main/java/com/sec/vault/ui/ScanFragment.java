@@ -53,7 +53,7 @@ public class ScanFragment extends Fragment {
                     if (!typingMode) resumeCamera();
                 } else if (getView() != null) {
                     TextView hint = requireView().findViewById(R.id.scanHint);
-                    hint.setText("Caméra refusée — colle un npub");
+                    hint.setText("Camera denied — paste an npub");
                     enterTypingMode(true);
                 }
             });
@@ -355,7 +355,7 @@ public class ScanFragment extends Fragment {
         if (raw == null || raw.isEmpty()) return;
         try {
             String peer = ((MainActivity) requireActivity()).nostr().addContactFromNpub(raw);
-            Toast.makeText(requireContext(), "Contact ajouté", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Contact added", Toast.LENGTH_SHORT).show();
             Fragment parent = getParentFragment();
             if (parent instanceof ShellFragment) {
                 ((ShellFragment) parent).showThread(peer);

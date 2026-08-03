@@ -11,7 +11,7 @@ Private Nostr messaging — local vault, built-in Tor.
 [![Last commit](https://img.shields.io/github/last-commit/chenkor/sec-android)](https://github.com/chenkor/sec-android/commits/main)
 [![Top language](https://img.shields.io/github/languages/top/chenkor/sec-android)](https://github.com/chenkor/sec-android)
 [![Platform](https://img.shields.io/badge/platform-Android%208.0%2B%20(API%2026)-3DDC84)](#build)
-[![Version](https://img.shields.io/badge/version-1.0.0--beta.10-informational)](#)
+[![Version](https://img.shields.io/badge/version-1.0.0--beta.12-informational)](#)
 
 `com.sec.vault` · [SEC Desktop](https://github.com/chenkor/sec-desktop) (early access)
 

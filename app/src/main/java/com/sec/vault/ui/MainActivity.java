@@ -41,7 +41,7 @@ public class MainActivity extends AppCompatActivity {
     private final Runnable autoLockRunnable = () -> {
         if (vault != null && vault.isUnlocked()) {
             lockEverything();
-            Toast.makeText(this, "Verrouillage auto", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
         }
     };
 
@@ -120,7 +120,7 @@ public class MainActivity extends AppCompatActivity {
             int sec = SecApp.get().store().autoLockSeconds();
             if (elapsed >= sec * 1000L) {
                 lockEverything();
-                Toast.makeText(this, "Verrouillage auto", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
             }
         }
         backgroundedAt = 0;
@@ -251,7 +251,7 @@ public class MainActivity extends AppCompatActivity {
                 nostr().startBluetoothMeshNow();
             }
         } else {
-            Toast.makeText(this, "Bluetooth refusé — P2P local impossible", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Bluetooth denied — local P2P unavailable", Toast.LENGTH_LONG).show();
         }
     }
 

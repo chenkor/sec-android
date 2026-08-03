@@ -24,7 +24,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:letterSpacing="0.28"
-                android:text="IDENTITÉ SEC"
+                android:text="SEC IDENTITY"
                 android:textColor="@color/accent"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -69,7 +69,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Identité locale · signée · multi-relay"
+                android:text="Local identity · signed · multi-relay"
                 android:textColor="@color/muted"
                 android:textSize="12sp" />
 
@@ -109,7 +109,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:letterSpacing="0.08"
-                android:text="SCAN POUR ME CONTACTER"
+                android:text="SCAN TO CONTACT ME"
                 android:textColor="@color/muted"
                 android:textSize="10sp"
                 android:textStyle="bold" />

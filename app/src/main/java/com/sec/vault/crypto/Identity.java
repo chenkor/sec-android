@@ -19,7 +19,7 @@ public final class Identity {
 
     public Identity(byte[] privKey) {
         if (privKey == null || privKey.length != 32) {
-            throw new IllegalArgumentException("clé invalide");
+            throw new IllegalArgumentException("invalid key");
         }
         this.privKey = Arrays.copyOf(privKey, 32);
         this.pubKey = NostrCrypto.pubKeyXOnly(this.privKey);
@@ -42,13 +42,13 @@ public final class Identity {
 
     /** Import nsec1… or raw hex. */
     public static Identity fromSecret(String raw) {
-        if (raw == null) throw new IllegalArgumentException("clé vide");
+        if (raw == null) throw new IllegalArgumentException("empty key");
         String s = raw.trim();
         if (s.length() >= 5 && s.regionMatches(true, 0, "nsec1", 0, 5)) {
             byte[] priv = Bech32.decode(s.toLowerCase());
             try {
                 if (!"nsec".equalsIgnoreCase(Bech32.hrp(s.toLowerCase()))) {
-                    throw new IllegalArgumentException("nsec invalide");
+                    throw new IllegalArgumentException("invalid nsec");
                 }
                 return new Identity(priv);
             } finally {

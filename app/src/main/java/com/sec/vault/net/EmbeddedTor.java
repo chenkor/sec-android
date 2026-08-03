@@ -106,7 +106,7 @@ public final class EmbeddedTor {
             if (!ok) {
                 Listener l = listener;
                 main.post(() -> {
-                    if (l != null) l.onError("Impossible de démarrer Tor intégré");
+                    if (l != null) l.onError("Could not start built-in Tor");
                 });
             }
         } catch (Exception e) {
@@ -212,7 +212,7 @@ public final class EmbeddedTor {
                 }
                 Listener l = listener;
                 main.post(() -> {
-                    if (l != null) l.onError("Tor démarré sans port proxy");
+                    if (l != null) l.onError("Tor started without proxy port");
                 });
                 return;
             }

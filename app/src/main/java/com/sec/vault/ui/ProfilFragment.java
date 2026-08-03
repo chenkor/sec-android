@@ -89,7 +89,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             }
             v.findViewById(R.id.btnCopy).setOnClickListener(view -> {
                 SecureClipboard.copy(requireContext(), "npub", identity.npub);
-                Toast.makeText(requireContext(), "npub copié", Toast.LENGTH_SHORT).show();
+                Toast.makeText(requireContext(), "npub copied", Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -101,7 +101,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             SecApp.get().store().clearAvatar();
             refreshIdentityUi();
             notifyShell();
-            Toast.makeText(requireContext(), "Avatar retiré", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Avatar removed", Toast.LENGTH_SHORT).show();
         });
         v.findViewById(R.id.btnLock).setOnClickListener(view -> act.lockEverything());
         v.findViewById(R.id.btnEditRelays).setOnClickListener(view -> editRelays(act));
@@ -122,7 +122,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             else {
                 try {
                     act.vault().disablePassword();
-                    Toast.makeText(requireContext(), "Mot de passe désactivé", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), "Password disabled", Toast.LENGTH_SHORT).show();
                 } catch (Exception e) {
                     bindingSwitches = true;
                     swPwd.setChecked(true);
@@ -142,7 +142,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
                     bindingSwitches = true;
                     swBio.setChecked(false);
                     bindingSwitches = false;
-                    Toast.makeText(requireContext(), "Biométrie indisponible", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), "Biometrics unavailable", Toast.LENGTH_SHORT).show();
                     return;
                 }
             }
@@ -151,9 +151,9 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
                 Toast.makeText(requireContext(),
                         isChecked
                                 ? (act.vault().isBiometricCryptoGate()
-                                ? "Empreinte = porte crypto Keystore"
-                                : "Empreinte activée (mot de passe reste la porte crypto)")
-                                : "Empreinte désactivée",
+                                ? "Fingerprint = Keystore crypto gate"
+                                : "Fingerprint enabled (password remains the crypto gate)")
+                                : "Fingerprint disabled",
                         Toast.LENGTH_LONG).show();
             } catch (Exception e) {
                 bindingSwitches = true;
@@ -174,8 +174,8 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             }
             act.nostr().reconnect();
             Toast.makeText(requireContext(),
-                    !isChecked ? "Tor désactivé"
-                            : "Tor intégré — bootstrap en cours…",
+                    !isChecked ? "Tor disabled"
+                            : "Built-in Tor — bootstrapping…",
                     Toast.LENGTH_LONG).show();
         });
 
@@ -190,8 +190,8 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             store.setTorOnly(isChecked);
             act.nostr().reconnect();
             Toast.makeText(requireContext(),
-                    !isChecked ? "Tor only désactivé"
-                            : "Tor only — aucun trafic hors Tor",
+                    !isChecked ? "Tor only disabled"
+                            : "Tor only — no non-Tor traffic",
                     Toast.LENGTH_LONG).show();
         });
 
@@ -203,7 +203,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             act.nostr().reconnect();
             refreshPinStatus();
             Toast.makeText(requireContext(),
-                    isChecked ? "Pinning TOFU activé" : "Pinning off · pins effacés",
+                    isChecked ? "TOFU pinning enabled" : "Pinning off · pins cleared",
                     Toast.LENGTH_SHORT).show();
         });
 
@@ -218,25 +218,25 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
 
     private void createCircle(MainActivity act) {
         EditText input = new EditText(requireContext());
-        input.setHint("Nom du cercle (ex: amis, orga)");
+        input.setHint("Circle name (e.g. friends, org)");
         input.setPadding(48, 32, 48, 32);
         new AlertDialog.Builder(requireContext())
-                .setTitle("Identité jetable")
-                .setMessage("Nouveau npub. Ne le réutilise nulle part ailleurs.")
+                .setTitle("Disposable identity")
+                .setMessage("New npub. Do not reuse it anywhere else.")
                 .setView(input)
-                .setPositiveButton("Créer", (d, w) -> {
+                .setPositiveButton("Create", (d, w) -> {
                     try {
                         String label = input.getText() == null ? "" : input.getText().toString();
                         Identity next = act.circles().createDisposable(label);
                         identity = next;
                         act.restartSession();
-                        Toast.makeText(requireContext(), "Cercle actif · " + next.npub.substring(0, 16) + "…",
+                        Toast.makeText(requireContext(), "Circle active · " + next.npub.substring(0, 16) + "…",
                                 Toast.LENGTH_LONG).show();
                     } catch (Exception e) {
                         Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -248,7 +248,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
         for (LocalStore.Circle c : act.circles().list()) {
             boolean active = me != null && c.pubHex != null && c.pubHex.equalsIgnoreCase(me.pubHex);
             TextView row = new TextView(requireContext());
-            row.setText((active ? "● " : "○ ") + (c.label == null ? "Cercle" : c.label)
+            row.setText((active ? "● " : "○ ") + (c.label == null ? "Circle" : c.label)
                     + "\n" + (c.npub == null ? c.pubHex : c.npub));
             row.setTextColor(Color.parseColor(active ? "#3DFF9A" : "#C8C8C8"));
             row.setTextSize(11f);
@@ -257,7 +257,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
                 row.setOnClickListener(v -> {
                     new AlertDialog.Builder(requireContext())
                             .setTitle(c.label)
-                            .setItems(new CharSequence[]{"Activer", "Supprimer", "Annuler"}, (d, which) -> {
+                            .setItems(new CharSequence[]{"Activate", "Delete", "Cancel"}, (d, which) -> {
                                 try {
                                     if (which == 0) {
                                         identity = act.circles().switchTo(c.pubHex);
@@ -277,7 +277,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
         }
         if (circleContainer.getChildCount() == 0) {
             TextView empty = new TextView(requireContext());
-            empty.setText("Aucune identité secondaire");
+            empty.setText("No secondary identities");
             empty.setTextColor(Color.parseColor("#7A7A7A"));
             empty.setTextSize(11f);
             circleContainer.addView(empty);
@@ -288,18 +288,18 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
         if (pinStatus == null) return;
         LocalStore store = SecApp.get().store();
         if (!store.isPinningEnabled()) {
-            pinStatus.setText("Pinning désactivé");
+            pinStatus.setText("Pinning disabled");
             return;
         }
         List<String> lines = new RelayPinner(store).statusLines(store.relays());
-        pinStatus.setText(lines.isEmpty() ? "TOFU — pins au premier connect" : String.join("\n", lines));
+        pinStatus.setText(lines.isEmpty() ? "TOFU — pins on first connect" : String.join("\n", lines));
     }
 
     private void pickAutoLock(MainActivity act) {
-        String[] labels = new String[]{"Immédiat", "30 s", "1 min", "2 min", "5 min"};
+        String[] labels = new String[]{"Immediate", "30 s", "1 min", "2 min", "5 min"};
         int[] values = new int[]{0, 30, 60, 120, 300};
         new AlertDialog.Builder(requireContext())
-                .setTitle("Verrouillage auto (arrière-plan)")
+                .setTitle("Auto-lock (background)")
                 .setItems(labels, (d, which) -> {
                     SecApp.get().store().setAutoLockSeconds(values[which]);
                     Toast.makeText(requireContext(), "Auto-lock · " + labels[which], Toast.LENGTH_SHORT).show();
@@ -321,9 +321,9 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
         input.setText(sb.toString());
         new AlertDialog.Builder(requireContext())
                 .setTitle("Relays")
-                .setMessage("Un wss:// par ligne. Moins = moins d’IP exposées.")
+                .setMessage("One wss:// per line. Fewer = fewer exposed IPs.")
                 .setView(input)
-                .setPositiveButton("Enregistrer", (d, w) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     String raw = input.getText() == null ? "" : input.getText().toString();
                     List<String> list = new ArrayList<>();
                     for (String line : raw.split("\n")) {
@@ -336,7 +336,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
                     refreshRelays();
                     Toast.makeText(requireContext(), list.size() + " relays", Toast.LENGTH_SHORT).show();
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -355,37 +355,37 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
         input.setText(SecApp.get().store().getDisplayName());
         input.setPadding(48, 32, 48, 32);
         new AlertDialog.Builder(requireContext())
-                .setTitle("Ton nom")
-                .setMessage("Visible par tes contacts (métadonnées kind 0).")
+                .setTitle("Your name")
+                .setMessage("Visible to your contacts (kind 0 metadata).")
                 .setView(input)
-                .setPositiveButton("Enregistrer", (d, w) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     try {
                         String name = input.getText().toString().trim();
                         ((MainActivity) requireActivity()).nostr().publishProfile(name);
                         refreshIdentityUi();
                         notifyShell();
                         Toast.makeText(requireContext(),
-                                name.isEmpty() ? "Nom retiré" : "Nom enregistré",
+                                name.isEmpty() ? "Name removed" : "Name saved",
                                 Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
                         Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
     private void onImagePicked(Uri uri) {
         if (uri == null) return;
         try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
-            if (in == null) throw new IllegalStateException("Image illisible");
+            if (in == null) throw new IllegalStateException("Unreadable image");
             Bitmap bmp = BitmapFactory.decodeStream(in);
-            if (bmp == null) throw new IllegalStateException("Format non supporté");
+            if (bmp == null) throw new IllegalStateException("Unsupported format");
             byte[] data = ProfileUi.compressAvatar(bmp);
             SecApp.get().store().setAvatarBytes(data);
             refreshIdentityUi();
             notifyShell();
-            Toast.makeText(requireContext(), "Avatar enregistré", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Avatar saved", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
         }
@@ -398,16 +398,16 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
     private void askNewPassword(MainActivity act, MaterialSwitch swPwd) {
         EditText input = new EditText(requireContext());
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        input.setHint("Mot de passe (6+)");
+        input.setHint("Password (6+)");
         input.setPadding(48, 32, 48, 32);
         new AlertDialog.Builder(requireContext())
-                .setTitle("Porte crypto")
-                .setMessage("Le coffre sera chiffré avec ce mot de passe. Sans lui, les secrets sont illisibles.")
+                .setTitle("Crypto gate")
+                .setMessage("The vault will be encrypted with this password. Without it, secrets are unreadable.")
                 .setView(input)
-                .setPositiveButton("Activer", (d, w) -> {
+                .setPositiveButton("Enable", (d, w) -> {
                     try {
                         act.vault().enablePassword(input.getText().toString());
-                        Toast.makeText(requireContext(), "Mot de passe = porte crypto", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(requireContext(), "Password = crypto gate", Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
                         bindingSwitches = true;
                         swPwd.setChecked(false);
@@ -415,7 +415,7 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
                         Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("Annuler", (d, w) -> {
+                .setNegativeButton("Cancel", (d, w) -> {
                     bindingSwitches = true;
                     swPwd.setChecked(false);
                     bindingSwitches = false;
@@ -445,8 +445,8 @@ public class ProfilFragment extends Fragment implements NostrService.UiListener 
             boolean tor = SecApp.get().store().isTorEnabled();
             boolean live = ((MainActivity) requireActivity()).nostr().pool().isProxyLive();
             row.setText(tor && !live
-                    ? "Tor bootstrap… (relays ensuite)"
-                    : "Aucun relay");
+                    ? "Tor bootstrap… (relays next)"
+                    : "No relays");
             row.setTextColor(Color.parseColor("#7A7A7A"));
             row.setTextSize(11f);
             relayContainer.addView(row);

@@ -74,11 +74,11 @@ public final class BluetoothMesh {
         if (running.get()) return;
         BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
         if (adapter == null) {
-            listener.onMeshError("Bluetooth indisponible sur cet appareil");
+            listener.onMeshError("Bluetooth unavailable on this device");
             return;
         }
         if (!adapter.isEnabled()) {
-            listener.onMeshError("Active le Bluetooth pour le mode P2P");
+            listener.onMeshError("Turn on Bluetooth for P2P mode");
             return;
         }
         running.set(true);
@@ -144,7 +144,7 @@ public final class BluetoothMesh {
         try {
             serverSocket = adapter.listenUsingInsecureRfcommWithServiceRecord(SERVICE, SEC_UUID);
         } catch (Exception e) {
-            main.post(() -> listener.onMeshError("Serveur BT: " + e.getMessage()));
+            main.post(() -> listener.onMeshError("BT server: " + e.getMessage()));
             return;
         }
         while (running.get()) {

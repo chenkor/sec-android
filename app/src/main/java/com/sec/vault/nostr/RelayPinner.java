@@ -101,7 +101,7 @@ public final class RelayPinner {
             String host = hostOf(url);
             if (host.isEmpty() || seen.containsKey(host)) continue;
             seen.put(host, true);
-            out.add(host + (pins.containsKey(host) ? " · épinglé" : " · TOFU"));
+            out.add(host + (pins.containsKey(host) ? " · pinned" : " · TOFU"));
         }
         return out;
     }

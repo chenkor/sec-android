@@ -47,14 +47,14 @@ public final class CircleManager {
     }
 
     public Identity createDisposable(String label) throws Exception {
-        if (!vault.isUnlocked()) throw new IllegalStateException("Verrouillé");
+        if (!vault.isUnlocked()) throw new IllegalStateException("Locked");
         Identity current = vault.getIdentity();
         if (current != null && !current.isWiped()) {
             ensureCircleRecord(current, null);
         }
         Identity next = Identity.generate();
         String name = (label == null || label.trim().isEmpty())
-                ? ("Cercle " + shortPub(next.pubHex))
+                ? ("Circle " + shortPub(next.pubHex))
                 : label.trim();
         ensureCircleRecord(next, name);
         vault.adoptIdentity(next);
@@ -64,7 +64,7 @@ public final class CircleManager {
     }
 
     public Identity switchTo(String pubHex) throws Exception {
-        if (!vault.isUnlocked()) throw new IllegalStateException("Verrouillé");
+        if (!vault.isUnlocked()) throw new IllegalStateException("Locked");
         Identity current = vault.getIdentity();
         if (current != null && !current.isWiped()) {
             if (current.pubHex.equalsIgnoreCase(pubHex)) return current;
@@ -78,7 +78,7 @@ public final class CircleManager {
             }
         }
         if (target == null || target.privB64 == null) {
-            throw new IllegalArgumentException("Cercle introuvable");
+            throw new IllegalArgumentException("Circle not found");
         }
         byte[] priv = Base64.decode(target.privB64, Base64.NO_WRAP);
         try {
@@ -95,7 +95,7 @@ public final class CircleManager {
     public void deleteCircle(String pubHex) throws Exception {
         Identity current = vault.getIdentity();
         if (current != null && pubHex != null && pubHex.equalsIgnoreCase(current.pubHex)) {
-            throw new IllegalArgumentException("Impossible de supprimer l’identité active");
+            throw new IllegalArgumentException("Cannot delete active identity");
         }
         LocalStore.Circle removed = store.removeCircle(pubHex);
         if (removed != null && removed.privB64 != null) {
@@ -119,7 +119,7 @@ public final class CircleManager {
             }
         }
         if (label == null || label.isEmpty()) {
-            label = "Cercle " + shortPub(id.pubHex);
+            label = "Circle " + shortPub(id.pubHex);
         }
         LocalStore.Circle c = new LocalStore.Circle();
         c.pubHex = id.pubHex;

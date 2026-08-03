@@ -135,14 +135,14 @@ public final class Vault {
      * For biometric crypto gate use {@link #beginBiometricUnlock()} + {@link #completeBiometricUnlock}.
      */
     public UnlockResult unlock(String password) throws Exception {
-        if (!hasAccount()) throw new IllegalStateException("Aucun compte");
+        if (!hasAccount()) throw new IllegalStateException("No account");
         String mode = wrapMode();
         if (WRAP_BIOMETRIC.equals(mode)) {
-            throw new IllegalStateException("Biométrie requise");
+            throw new IllegalStateException("Biometrics required");
         }
         if (WRAP_PASSWORD.equals(mode)) {
             if (password == null || password.isEmpty()) {
-                throw new IllegalArgumentException("Mot de passe requis");
+                throw new IllegalArgumentException("Password required");
             }
             return unlockPassword(password);
         }
@@ -150,7 +150,7 @@ public final class Vault {
         if (prefs.getBoolean(KEY_PWD_ON, false) && !WRAP_PASSWORD.equals(mode)) {
             // Old builds: password was UI-only. Still verify hash if present, then keystore unwrap.
             if (password == null || password.isEmpty()) {
-                throw new IllegalArgumentException("Mot de passe requis");
+                throw new IllegalArgumentException("Password required");
             }
             verifyLegacyPasswordHash(password);
         }
@@ -163,7 +163,7 @@ public final class Vault {
 
     public Cipher beginBiometricUnlock() throws Exception {
         if (!WRAP_BIOMETRIC.equals(wrapMode())) {
-            throw new IllegalStateException("Pas de porte biométrique");
+            throw new IllegalStateException("No biometric gate");
         }
         // Init cipher on identity blob (same key wraps both; we decrypt id first then dek with same auth session — need two ciphers)
         return KeystoreHelper.beginAuthDecrypt(prefs.getString(KEY_ID_BLOB, null));
@@ -187,7 +187,7 @@ public final class Vault {
      */
     public Cipher beginBiometricUnlockPacked() throws Exception {
         if (!WRAP_BIOMETRIC.equals(wrapMode())) {
-            throw new IllegalStateException("Pas de porte biométrique");
+            throw new IllegalStateException("No biometric gate");
         }
         String packed = prefs.getString("vault_packed", null);
         if (packed == null) {
@@ -225,8 +225,8 @@ public final class Vault {
      * Password wrap: LocalStore holds priv; keystore/biometric blobs are refreshed.
      */
     public void adoptIdentity(Identity next) throws Exception {
-        if (!isUnlocked()) throw new IllegalStateException("Verrouillé");
-        if (next == null || next.isWiped()) throw new IllegalArgumentException("identité invalide");
+        if (!isUnlocked()) throw new IllegalStateException("Locked");
+        if (next == null || next.isWiped()) throw new IllegalArgumentException("invalid identity");
         if (identity != null && identity != next) identity.wipe();
         identity = next;
         String mode = wrapMode();
@@ -261,9 +261,9 @@ public final class Vault {
 
     /** Enable password as real crypto gate — re-wraps secrets with PBKDF2 key. */
     public void enablePassword(String password) throws Exception {
-        if (!isUnlocked()) throw new IllegalStateException("Verrouillé");
+        if (!isUnlocked()) throw new IllegalStateException("Locked");
         if (password == null || password.length() < 6) {
-            throw new IllegalArgumentException("Mot de passe trop court (6+)");
+            throw new IllegalArgumentException("Password too short (6+)");
         }
         byte[] salt = KeystoreHelper.randomBytes(16);
         byte[] key = AesGcm.pbkdf2(password.toCharArray(), salt);
@@ -284,7 +284,7 @@ public final class Vault {
     }
 
     public void disablePassword() throws Exception {
-        if (!isUnlocked()) throw new IllegalStateException("Verrouillé");
+        if (!isUnlocked()) throw new IllegalStateException("Locked");
         if (prefs.getBoolean(KEY_BIO_ON, false)) {
             // Fall back to biometric crypto gate if bio stays on
             enableBiometricCrypto();
@@ -305,7 +305,7 @@ public final class Vault {
      * If password wrap is active, biometric remains UI-only (password stays the crypto gate).
      */
     public void setBiometricRequired(boolean on) throws Exception {
-        if (!isUnlocked()) throw new IllegalStateException("Verrouillé");
+        if (!isUnlocked()) throw new IllegalStateException("Locked");
         if (!on) {
             prefs.edit().putBoolean(KEY_BIO_ON, false).apply();
             if (WRAP_BIOMETRIC.equals(wrapMode())) {
@@ -349,7 +349,7 @@ public final class Vault {
 
     private UnlockResult unlockPassword(String password) throws Exception {
         String saltB64 = prefs.getString(KEY_PWD_SALT, null);
-        if (saltB64 == null) throw new IllegalStateException("Mot de passe non configuré");
+        if (saltB64 == null) throw new IllegalStateException("Password not configured");
         byte[] salt = Base64.decode(saltB64, Base64.NO_WRAP);
         byte[] key = AesGcm.pbkdf2(password.toCharArray(), salt);
         try {
@@ -359,7 +359,7 @@ public final class Vault {
             dataKey = dek;
             return new UnlockResult(identity, dek);
         } catch (Exception e) {
-            throw new IllegalArgumentException("Mot de passe incorrect");
+            throw new IllegalArgumentException("Incorrect password");
         } finally {
             AesGcm.wipe(key);
         }
@@ -374,7 +374,7 @@ public final class Vault {
         byte[] got = AesGcm.pbkdf2(password.toCharArray(), salt);
         boolean ok = AesGcm.constantEquals(expect, got);
         AesGcm.wipe(got);
-        if (!ok) throw new IllegalArgumentException("Mot de passe incorrect");
+        if (!ok) throw new IllegalArgumentException("Incorrect password");
     }
 
     private void persistKeystore(byte[] priv, byte[] dek) throws Exception {
