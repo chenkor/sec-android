@@ -2,7 +2,7 @@
 
 # SEC Android
 
-Messagerie Nostr privée — coffre local, Tor intégré.
+Private Nostr messaging — local vault, built-in Tor.
 
 [![Stars](https://img.shields.io/github/stars/chenkor/sec-android)](https://github.com/chenkor/sec-android/stargazers)
 [![Forks](https://img.shields.io/github/forks/chenkor/sec-android)](https://github.com/chenkor/sec-android/network/members)
@@ -10,120 +10,120 @@ Messagerie Nostr privée — coffre local, Tor intégré.
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue)](./LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/chenkor/sec-android)](https://github.com/chenkor/sec-android/commits/main)
 [![Top language](https://img.shields.io/github/languages/top/chenkor/sec-android)](https://github.com/chenkor/sec-android)
-[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B%20(API%2026)-3DDC84)](#compilation)
+[![Platform](https://img.shields.io/badge/platform-Android%208.0%2B%20(API%2026)-3DDC84)](#build)
 [![Version](https://img.shields.io/badge/version-1.0.0--beta.10-informational)](#)
 
-`com.sec.vault` · [SEC Desktop](https://github.com/chenkor/sec-desktop) (accès anticipé)
+`com.sec.vault` · [SEC Desktop](https://github.com/chenkor/sec-desktop) (early access)
 
 </div>
 
 ---
 
-Client Android du produit **SEC** : messagerie Nostr sans compte central ni serveur propriétaire. Identité dans un coffre chiffré local. Trafic optionnellement via Tor embarqué. Repli Bluetooth P2P hors réseau IP.
+Android client for the **SEC** product: Nostr messaging with no central account and no proprietary server. Identity lives in a local encrypted vault. Traffic can optionally go through embedded Tor. Bluetooth P2P fallback when IP networking is unavailable.
 
-Protocole : DMs **NIP-17** / gift-wrap **NIP-59**, chiffrement **NIP-44**. Interopérable avec [SEC Desktop](https://github.com/chenkor/sec-desktop) (accès anticipé ; même identité Nostr, canaux privés et DMs).
+Protocol: **NIP-17** DMs / **NIP-59** gift-wrap, **NIP-44** encryption. Interoperable with [SEC Desktop](https://github.com/chenkor/sec-desktop) (early access; same Nostr identity, private channels and DMs).
 
-## Fonctionnalités
+## Features
 
-- **Coffre local** — identité scellée (mot de passe et/ou biométrie) ; pas d’ouverture automatique
-- **DMs privés** — conversations 1:1 NIP-17, contenu NIP-44
-- **Canaux privés** — invitation gift-wrap ; créer, inviter, accepter / refuser
-- **Contacts** — QR SEC ou `npub`
-- **Tor intégré** — Tor embarqué (Guardian Project) ; mode tor-only
-- **Bluetooth P2P** — mesh RFCOMM lorsque le réseau IP est indisponible
-- **Identités jetables** — un npub par cercle
-- **Relays** — liste modifiable ; épinglage certificats TOFU
-- **Audio** — messages vocaux (réseau IP uniquement)
-- **Verrouillage** — auto-lock configurable ; activité exclue des récents système
-- **Appareil** — pas de backup cloud Android ; cleartext HTTP interdit
+- **Local vault** — sealed identity (password and/or biometrics); no automatic unlock
+- **Private DMs** — 1:1 NIP-17 conversations, NIP-44 content
+- **Private channels** — gift-wrap invite; create, invite, accept / decline
+- **Contacts** — SEC QR or `npub`
+- **Built-in Tor** — embedded Tor (Guardian Project); tor-only mode
+- **Bluetooth P2P** — RFCOMM mesh when IP networking is unavailable
+- **Disposable identities** — one npub per circle
+- **Relays** — editable list; TOFU certificate pinning
+- **Audio** — voice messages (IP network only)
+- **Locking** — configurable auto-lock; activity excluded from system recents
+- **Device** — no Android cloud backup; cleartext HTTP forbidden
 
-## Prérequis
+## Requirements
 
 - JDK 17
 - Android SDK (compile / target SDK 35)
-- Appareil ou émulateur API 26+
-- `adb` pour l’installation USB
+- Device or emulator API 26+
+- `adb` for USB install
 
-## Compilation
+## Build
 
 ```bat
 build.bat
 ```
 
-APK release signé (si `keystore.properties` est présent) :
+Signed release APK (if `keystore.properties` is present):
 
 - `SEC-release.apk`
 - `dist\SEC-release.apk`
 
-Build sans R8 :
+Build without R8:
 
 ```bat
 build.bat fast
 ```
 
-Gradle :
+Gradle:
 
 ```bat
 gradlew.bat assembleRelease
 ```
 
-### Signature
+### Signing
 
-`keystore.properties` (gitignoré) configure la signature release. Ne pas versionner :
+`keystore.properties` (gitignored) configures release signing. Do not commit:
 
 - `keystore/`, `keystore.properties`, `*.jks`, `*.keystore`
 - `local.properties`, `*.apk`, `*.aab`
 - `app/build/`, `.gradle/`, `dist/`
 
-Sans keystore local, le build release utilise la signature debug.
+Without a local keystore, the release build uses the debug signature.
 
-## Installation
+## Install
 
 ```bat
 install.bat
 ```
 
-Installe via ADB le premier APK trouvé et lance `com.sec.vault`.
+Installs via ADB the first APK found and launches `com.sec.vault`.
 
 ```bat
 adb uninstall com.sec.vault
 ```
 
-en cas de conflit de signature.
+if there is a signature conflict.
 
-## Sécurité
+## Security
 
-- Coffre : `EncryptedSharedPreferences`, Keystore / PBKDF2-AES-GCM, biométrie
-- Réseau : cleartext interdit ; Tor SOCKS / HTTP CONNECT embarqué
-- Backup : `allowBackup=false`
-- Relays : pinning TOFU
-- UI : `excludeFromRecents`
-- Pas de serveur SEC — uniquement les relays configurés
+- Vault: `EncryptedSharedPreferences`, Keystore / PBKDF2-AES-GCM, biometrics
+- Network: cleartext forbidden; embedded Tor SOCKS / HTTP CONNECT
+- Backup: `allowBackup=false`
+- Relays: TOFU pinning
+- UI: `excludeFromRecents`
+- No SEC server — only the configured relays
 
 ## Architecture
 
 ```
 com.sec.vault
-├── crypto/     Vault, Identity, cercles, Keystore
-├── nostr/      Events, NIP-44, gift-wrap, relays, canaux
+├── crypto/     Vault, Identity, circles, Keystore
+├── nostr/      Events, NIP-44, gift-wrap, relays, channels
 ├── net/        EmbeddedTor, BluetoothMesh, VoiceIo
 ├── data/       LocalStore
-└── ui/         Gate, Canaux, Messages, Scan, Profil
+└── ui/         Gate, Channels, Messages, Scan, Profile
 ```
 
-## Voir aussi
+## See also
 
-| Dépôt | Rôle |
+| Repository | Role |
 | --- | --- |
-| [sec-android](https://github.com/chenkor/sec-android) | Client Android (ce dépôt) |
-| [sec-desktop](https://github.com/chenkor/sec-desktop) | Client Electron (Windows / Linux) — accès anticipé |
+| [sec-android](https://github.com/chenkor/sec-android) | Android client (this repository) |
+| [sec-desktop](https://github.com/chenkor/sec-desktop) | Electron client (Windows / Linux) — early access |
 
-## Licence
+## License
 
 [AGPL-3.0-or-later](./LICENSE)
 
-## Crédits
+## Credits
 
-Copyright © 2026 [chenkor](https://github.com/chenkor). Attribution requise dans les dérivés — voir [`CREDITS`](./CREDITS).
+See [`credits.txt`](./credits.txt).
 
-Tor : [Guardian Project](https://guardianproject.info/) (`tor-android`). Crypto : Acinq / Bouncy Castle. Protocole : [Nostr](https://github.com/nostr-protocol/nips).
+Tor: [Guardian Project](https://guardianproject.info/) (`tor-android`). Crypto: Acinq / Bouncy Castle. Protocol: [Nostr](https://github.com/nostr-protocol/nips).
