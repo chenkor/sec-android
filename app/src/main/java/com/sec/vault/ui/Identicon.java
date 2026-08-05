@@ -66,13 +66,13 @@ public final class Identicon {
 
     private static int[] palette(String seed) {
         int h = Math.abs(seed.hashCode());
-        // Avoid purple/cream AI defaults — charcoal bases + acid / amber / ice accents.
+        // Avoid purple/cream AI defaults. Charcoal bases + acid / amber / ice accents.
         int[] accents = {
                 0xFF3DFF9A, // acid
                 0xFFFFB020, // amber
                 0xFF5CE1FF, // ice
                 0xFFFF6B4A, // coral
-                0xFFE8FF57  // lime
+                0xFFE8FF57. // lime
         };
         int accent = accents[h % accents.length];
         int base = 0xFF101410;

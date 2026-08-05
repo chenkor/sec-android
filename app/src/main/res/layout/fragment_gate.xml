@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/gateRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,7 +23,7 @@
             android:gravity="center_horizontal"
             android:orientation="vertical"
             android:paddingHorizontal="28dp"
-            android:paddingTop="36dp"
+            android:paddingTop="48dp"
             android:paddingBottom="28dp">
 
             <LinearLayout
@@ -35,33 +36,30 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.35"
+                    android:fontFamily="sans-serif-medium"
                     android:text="SEC"
                     android:textColor="@color/accent"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/gateTitle"
+                    style="@style/TextSecBrand"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:letterSpacing="-0.05"
-                    android:text="Last\nline of defense"
-                    android:textAlignment="center"
-                    android:textColor="@color/ink"
-                    android:textSize="44sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="Your vault"
+                    android:textSize="32sp" />
 
                 <TextView
                     android:id="@+id/gateSubtitle"
+                    style="@style/TextSecCaption"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:lineSpacingExtra="2dp"
                     android:text="@string/gate_locked_sub"
-                    android:textColor="@color/muted"
                     android:textSize="15sp" />
             </LinearLayout>
 
@@ -69,7 +67,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
-                android:minHeight="48dp" />
+                android:minHeight="56dp" />
 
             <LinearLayout
                 android:id="@+id/gateForm"
@@ -77,6 +75,55 @@
                 android:layout_height="wrap_content"
                 android:animateLayoutChanges="true"
                 android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/identityCreate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <FrameLayout
+                        android:id="@+id/avatarTap"
+                        android:layout_width="@dimen/avatar_profile"
+                        android:layout_height="@dimen/avatar_profile"
+                        android:foreground="?attr/selectableItemBackgroundBorderless">
+
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/createAvatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/peer_avatar"
+                            android:scaleType="centerCrop"
+                            app:shapeAppearanceOverlay="@style/ShapeAppearance.SEC.Circle" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/avatarHint"
+                        style="@style/TextSecCaption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/tap_avatar" />
+
+                    <EditText
+                        android:id="@+id/nameField"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_input"
+                        android:hint="@string/identity_name_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPersonName|textCapWords"
+                        android:maxLength="40"
+                        android:minHeight="48dp"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="14dp"
+                        android:textColor="@color/ink"
+                        android:textColorHint="@color/muted"
+                        android:textSize="15sp" />
+                </LinearLayout>
 
                 <EditText
                     android:id="@+id/passwordField"
@@ -86,9 +133,12 @@
                     android:hint="@string/password_hint"
                     android:imeOptions="actionDone"
                     android:inputType="textPassword"
-                    android:padding="16dp"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
                     android:textColor="@color/ink"
                     android:textColorHint="@color/muted"
+                    android:textSize="15sp"
                     android:visibility="gone" />
 
                 <EditText
@@ -100,28 +150,32 @@
                     android:hint="nsec1… or hex"
                     android:imeOptions="actionDone"
                     android:inputType="textPassword"
-                    android:padding="16dp"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
                     android:textColor="@color/ink"
                     android:textColorHint="@color/muted"
+                    android:textSize="15sp"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnEnter"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="@dimen/button_height"
                     android:layout_marginTop="14dp"
                     android:text="@string/unlock"
-                    android:textSize="16sp" />
+                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/btnToggleImport"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="14dp"
                     android:padding="8dp"
                     android:text="Import a key"
-                    android:textColor="@color/muted" />
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
 
                 <TextView
                     android:id="@+id/gateError"
@@ -130,17 +184,16 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center"
                     android:textColor="@color/danger"
-                    android:textSize="12sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/gateVersion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
+                    android:layout_marginTop="20dp"
                     android:gravity="center"
-                    android:letterSpacing="0.08"
                     android:textColor="@color/muted"
-                    android:textSize="11sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * NIP-59 gift wrap + NIP-17 private DMs.
- * Outer event kind 1059 is signed by an ephemeral key — sender identity stays in the seal.
+ * Outer event kind 1059 is signed by an ephemeral key. Sender identity stays in the seal.
  */
 public final class GiftWrap {
     public static final int KIND_SEAL = 13;
@@ -32,17 +32,25 @@ public final class GiftWrap {
         }
     }
 
-    /** Private channel announcement — one rumor, gift-wrapped to self + recipients. */
+    /** Private channel announcement. One rumor, gift-wrapped to self + recipients. */
     public static Bundle wrapAnnouncement(byte[] senderPriv, String content, String categoryId,
                                           List<String> recipientPubHex) throws Exception {
-        return wrapAnnouncement(senderPriv, content, categoryId, null, recipientPubHex);
+        return wrapAnnouncement(senderPriv, content, categoryId, null, null, null, recipientPubHex);
     }
 
     public static Bundle wrapAnnouncement(byte[] senderPriv, String content, String categoryId,
                                           String channelName, List<String> recipientPubHex)
             throws Exception {
+        return wrapAnnouncement(senderPriv, content, categoryId, channelName, null, null,
+                recipientPubHex);
+    }
+
+    public static Bundle wrapAnnouncement(byte[] senderPriv, String content, String categoryId,
+                                          String channelName, String roomId, String roomTitle,
+                                          List<String> recipientPubHex) throws Exception {
         String cat = Channels.isValidId(categoryId) ? categoryId : Channels.DEFAULT_ID;
-        NostrEvent rumor = createRumor(senderPriv, KIND_ANNOUNCE, content, catTags(cat, channelName));
+        NostrEvent rumor = createRumor(senderPriv, KIND_ANNOUNCE, content,
+                catTags(cat, channelName, roomId, roomTitle));
         List<String> targets = targets(senderPriv, recipientPubHex);
         List<NostrEvent> wraps = new ArrayList<>();
         for (String pk : targets) {
@@ -92,14 +100,17 @@ public final class GiftWrap {
         String sealJson = Nip44.decryptFrom(recipientPriv, Hex.decode(wrap.pubkey), wrap.content);
         NostrEvent seal = rumorFromJson(new JSONObject(sealJson));
         if (seal.kind != KIND_SEAL) throw new IllegalArgumentException("not seal");
-        // Prefer verify, but NIP-44 success already proves the seal was for us.
-        // Desktop/nostr-tools seals occasionally mismatch strict id checks.
-        if (!seal.verify() && (seal.sig == null || seal.sig.isEmpty())) {
-            throw new IllegalArgumentException("bad seal");
-        }
+        if (!seal.verifySignature()) throw new IllegalArgumentException("bad seal");
         // rumor
         String rumorJson = Nip44.decryptFrom(recipientPriv, Hex.decode(seal.pubkey), seal.content);
-        return rumorFromJson(new JSONObject(rumorJson));
+        NostrEvent rumor = rumorFromJson(new JSONObject(rumorJson));
+        // NIP-59: the seal author is the only authenticated sender. Without this
+        // check any sender can set an arbitrary rumor pubkey and impersonate them.
+        if (seal.pubkey == null || rumor.pubkey == null
+                || !seal.pubkey.equalsIgnoreCase(rumor.pubkey)) {
+            throw new IllegalArgumentException("seal/rumor sender mismatch");
+        }
+        return rumor;
     }
 
     public static NostrEvent wrapRumor(NostrEvent rumor, byte[] senderPriv, String recipientPubHex)
@@ -155,7 +166,8 @@ public final class GiftWrap {
         }
     }
 
-    private static List<List<String>> catTags(String categoryId, String channelName) {
+    private static List<List<String>> catTags(String categoryId, String channelName,
+                                              String roomId, String roomTitle) {
         List<List<String>> tags = new ArrayList<>();
         List<String> t = new ArrayList<>();
         t.add("t");
@@ -169,6 +181,19 @@ public final class GiftWrap {
             cn.add(name);
             tags.add(cn);
         }
+        String rid = roomId == null ? "" : roomId.trim();
+        if (rid.length() > 32) rid = rid.substring(0, 32);
+        if (!Channels.isValidId(rid)) rid = Channels.DEFAULT_ID;
+        List<String> rn = new ArrayList<>();
+        rn.add("rn");
+        rn.add(rid);
+        tags.add(rn);
+        String rt = roomTitle == null || roomTitle.trim().isEmpty() ? rid : roomTitle.trim();
+        if (rt.length() > 64) rt = rt.substring(0, 64);
+        List<String> rtTag = new ArrayList<>();
+        rtTag.add("rt");
+        rtTag.add(rt);
+        tags.add(rtTag);
         return tags;
     }
 

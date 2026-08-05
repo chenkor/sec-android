@@ -26,7 +26,7 @@ public final class NetworkMonitor {
 
     public NetworkMonitor(Context context, Listener listener) {
         this.cm = (ConnectivityManager) context.getApplicationContext()
-                .getSystemService(Context.CONNECTIVITY_SERVICE);
+               .getSystemService(Context.CONNECTIVITY_SERVICE);
         this.listener = listener;
     }
 
@@ -39,8 +39,8 @@ public final class NetworkMonitor {
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) { emit(); }
         };
         NetworkRequest req = new NetworkRequest.Builder()
-                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                .build();
+               .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+               .build();
         try {
             cm.registerNetworkCallback(req, callback);
         } catch (Exception e) {
@@ -49,7 +49,7 @@ public final class NetworkMonitor {
             } catch (Exception ignored) {
             }
         }
-        // Also poll lightly — some OEMs lag on callbacks when toggles flip.
+        // Also poll lightly. Some OEMs lag on callbacks when toggles flip.
         main.postDelayed(poll, 2000);
     }
 

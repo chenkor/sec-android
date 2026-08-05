@@ -13,6 +13,10 @@
         android:icon="@drawable/ic_scan"
         android:title="@string/nav_scan" />
     <item
+        android:id="@+id/nav_debug"
+        android:icon="@drawable/ic_debug"
+        android:title="@string/nav_debug" />
+    <item
         android:id="@+id/nav_profil"
         android:icon="@drawable/ic_profil"
         android:title="@string/nav_profil" />

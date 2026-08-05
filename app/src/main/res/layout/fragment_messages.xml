@@ -1,31 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingHorizontal="14dp"
-    android:paddingTop="4dp">
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:letterSpacing="0.04"
-        android:text="@string/dm_encrypted"
-        android:textColor="@color/muted"
-        android:textSize="12sp" />
+    android:layout_height="match_parent">
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/convList"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls"
+        android:paddingTop="2dp"
+        android:paddingBottom="@dimen/nav_content_inset"
+        android:scrollbars="none" />
 
     <LinearLayout
         android:id="@+id/convEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="center"
         android:gravity="center"
         android:orientation="vertical"
         android:padding="36dp"
@@ -44,7 +36,7 @@
             android:layout_marginTop="12dp"
             android:text="@string/dm_empty_title"
             android:textColor="@color/ink"
-            android:textSize="15sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView
@@ -63,4 +55,4 @@
             android:layout_marginTop="16dp"
             android:text="@string/scan_a_contact" />
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

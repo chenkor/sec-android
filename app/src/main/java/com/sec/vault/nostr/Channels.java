@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 
 /**
  * User-created private channels (Telegram-style).
- * No built-in rooms — join only via explicit invite.
+ * No built-in rooms. Join only via explicit invite.
  */
 public final class Channels {
     public static final String DEFAULT_ID = "general"; // legacy fallback for untagged posts
@@ -119,13 +119,60 @@ public final class Channels {
         return n == null || n.trim().isEmpty() ? null : n.trim();
     }
 
+    /** Room id from {@code rn} tag; untagged posts map to {@link #DEFAULT_ID}. */
+    public static String roomOf(NostrEvent e) {
+        if (e == null) return DEFAULT_ID;
+        String rn = e.firstTag("rn");
+        if (rn != null) {
+            String id = rn.trim();
+            if (id.length() > 32) id = id.substring(0, 32);
+            if (isValidId(id)) return id;
+        }
+        return DEFAULT_ID;
+    }
+
+    @Nullable
+    public static String roomTitleOf(NostrEvent e) {
+        if (e == null) return null;
+        String rt = e.firstTag("rt");
+        if (rt != null && !rt.trim().isEmpty()) {
+            String t = rt.trim();
+            return t.length() > 64 ? t.substring(0, 64) : t;
+        }
+        return null;
+    }
+
+    /** Unique room id within a server's existing rooms. */
+    public static String uniqueRoomId(String title, List<LocalStore.Room> existing) {
+        String base = slugify(title);
+        if (!roomExists(base, existing)) return base;
+        for (int i = 2; i < 100; i++) {
+            String suffix = "-" + i;
+            String cand = base;
+            if (cand.length() + suffix.length() > 32) {
+                cand = cand.substring(0, 32 - suffix.length());
+            }
+            cand = cand + suffix;
+            if (isValidId(cand) && !roomExists(cand, existing)) return cand;
+        }
+        return base + "-" + Long.toString(System.currentTimeMillis() % 100000, 36);
+    }
+
+    private static boolean roomExists(String id, List<LocalStore.Room> rooms) {
+        if (rooms == null || id == null) return false;
+        for (LocalStore.Room r : rooms) {
+            if (r != null && id.equals(r.id)) return true;
+        }
+        return false;
+    }
+
     public static String slugify(String title) {
         if (title == null) return "";
         String n = Normalizer.normalize(title.trim(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "");
+               .replaceAll("\\p{M}+", "");
         n = n.toLowerCase(Locale.ROOT)
-                .replaceAll("[^a-z0-9]+", "-")
-                .replaceAll("^-+|-+$", "");
+               .replaceAll("[^a-z0-9]+", "-")
+               .replaceAll("^-+|-+$", "");
         if (n.length() < 2) n = "chan";
         if (n.length() > 28) n = n.substring(0, 28).replaceAll("-+$", "");
         if (!isValidId(n)) n = "chan";

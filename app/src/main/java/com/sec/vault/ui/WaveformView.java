@@ -45,7 +45,7 @@ public class WaveformView extends View {
         invalidate();
     }
 
-    /** amplitude 0–100 */
+    /** amplitude 0. 100 */
     public void pushAmplitude(int amplitudePercent) {
         active = true;
         target = Math.max(0.1f, Math.min(1f, amplitudePercent / 100f));

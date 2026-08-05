@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
@@ -24,6 +25,7 @@ import androidx.fragment.app.Fragment;
 import com.sec.vault.R;
 import com.sec.vault.SecApp;
 import com.sec.vault.crypto.CircleManager;
+import com.sec.vault.crypto.Identity;
 import com.sec.vault.crypto.SecureClipboard;
 import com.sec.vault.crypto.Vault;
 import com.sec.vault.net.BtPermissions;
@@ -35,15 +37,55 @@ public class MainActivity extends AppCompatActivity {
     private String openThreadPeer;
     private final Handler lockHandler = new Handler(Looper.getMainLooper());
     private long backgroundedAt;
+    /** Set when the user just locked on purpose, so the gate can't reopen under them. */
+    private boolean gateHeldClosed;
     /** Avoid looping the system "make visible for 300s" dialog. */
     private boolean btDiscoverableAsked;
     private boolean btPermsAsked;
     private final Runnable autoLockRunnable = () -> {
         if (vault != null && vault.isUnlocked()) {
             lockEverything();
-            Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
+            if (!SecApp.get().store().stealthQuiet()) {
+                Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
+            }
         }
     };
+    private final Runnable idleLockRunnable = () -> {
+        if (vault != null && vault.isUnlocked()) {
+            lockEverything();
+            if (!SecApp.get().store().stealthQuiet()) {
+                Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
+            }
+        }
+    };
+
+    /** Reset foreground idle timer while unlocked. */
+    public void bumpIdleLock() {
+        lockHandler.removeCallbacks(idleLockRunnable);
+        if (vault == null || !vault.isUnlocked()) return;
+        int sec = SecApp.get().store().autoLockSeconds();
+        if (sec <= 0) return;
+        lockHandler.postDelayed(idleLockRunnable, sec * 1000L);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_DOWN
+                || ev.getAction() == MotionEvent.ACTION_MOVE) {
+            bumpIdleLock();
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    /**
+     * Touches inside dialogs and bottom sheets never reach dispatchTouchEvent, so
+     * without this the idle timer fires in the middle of e.g. The accounts sheet.
+     */
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        bumpIdleLock();
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -64,8 +106,8 @@ public class MainActivity extends AppCompatActivity {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
             return new WindowInsetsCompat.Builder(insets)
-                    .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
-                    .build();
+                   .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
+                   .build();
         });
 
         try {
@@ -86,41 +128,60 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void handleOnBackPressed() {
                 Fragment f = getSupportFragmentManager().findFragmentById(R.id.root);
-                if (f instanceof ShellFragment && ((ShellFragment) f).goBack()) {
-                    return;
-                }
                 if (f instanceof ShellFragment) {
-                    moveTaskToBack(true);
+                    if (((ShellFragment) f).goBack()) return;
+                    confirmLeaveApp();
                     return;
                 }
-                finish();
+                // Gate / lock screen: park in recents, never finish the process.
+                moveTaskToBack(true);
             }
         });
 
         showGate();
     }
 
+    /** Second back from home. Confirm before leaving the foreground. */
+    private void confirmLeaveApp() {
+        getSupportFragmentManager().setFragmentResultListener(
+                ConfirmSheetFragment.REQUEST_KEY, this, (key, result) -> {
+                    if (!"leave_app".equals(result.getString(ConfirmSheetFragment.RESULT_TAG))) return;
+                    if (!result.getBoolean(ConfirmSheetFragment.RESULT_CONFIRMED)) return;
+                    moveTaskToBack(true);
+                });
+        ConfirmSheetFragment.newInstance(
+                "leave_app",
+                getString(R.string.leave_app_title),
+                getString(R.string.leave_app_msg),
+                getString(R.string.leave_app),
+                false
+        ).show(getSupportFragmentManager(), "leave_app");
+    }
+
     @Override
     protected void onStop() {
         super.onStop();
-        if (vault != null && vault.isUnlocked()) {
+        int sec = SecApp.get().store().autoLockSeconds();
+        if (sec > 0 && vault != null && vault.isUnlocked()) {
             backgroundedAt = System.currentTimeMillis();
-            int sec = SecApp.get().store().autoLockSeconds();
             lockHandler.removeCallbacks(autoLockRunnable);
-            lockHandler.postDelayed(autoLockRunnable, Math.max(0, sec) * 1000L);
+            lockHandler.postDelayed(autoLockRunnable, sec * 1000L);
         }
     }
 
     @Override
     protected void onStart() {
         super.onStart();
+        gateHeldClosed = false;
         lockHandler.removeCallbacks(autoLockRunnable);
-        if (vault != null && vault.isUnlocked() && backgroundedAt > 0) {
+        int sec = SecApp.get().store().autoLockSeconds();
+        if (sec > 0 && vault != null && vault.isUnlocked() && backgroundedAt > 0) {
             long elapsed = System.currentTimeMillis() - backgroundedAt;
-            int sec = SecApp.get().store().autoLockSeconds();
             if (elapsed >= sec * 1000L) {
                 lockEverything();
-                Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
+                if (!SecApp.get().store().stealthQuiet()) {
+                    Toast.makeText(this, "Auto-lock", Toast.LENGTH_SHORT).show();
+                }
             }
         }
         backgroundedAt = 0;
@@ -129,6 +190,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         lockHandler.removeCallbacks(autoLockRunnable);
+        lockHandler.removeCallbacks(idleLockRunnable);
         SecureClipboard.clearNow(this);
         super.onDestroy();
     }
@@ -149,8 +211,14 @@ public class MainActivity extends AppCompatActivity {
         replace(new GateFragment(), false);
     }
 
+    /** False right after a deliberate lock, and after a failed entry, to avoid an unlock loop. */
+    public boolean gateMayAutoUnlock() {
+        return !gateHeldClosed;
+    }
+
     public void showShell() {
         replace(new ShellFragment(), true);
+        bumpIdleLock();
     }
 
     public void openThread(String peerHex) {
@@ -168,28 +236,105 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public void lockEverything() {
+        sealSession(true);
+    }
+
+    /**
+     * After create: always stay unlocked in the shell.
+     * After switch: re-auth only if the <em>target</em> account has fingerprint/password
+     * enabled. Never because a different account did.
+     */
+    public void activateSwitchedAccount(boolean allowReauth) {
+        if (vault == null || !vault.isUnlocked()) {
+            sealSession(false);
+            return;
+        }
+        if (allowReauth) {
+            Identity id = vault.getIdentity();
+            if (id != null && circles != null && circles.needsReauth(id.pubHex)) {
+                sealSession(false);
+                return;
+            }
+        }
+        restartSession();
+    }
+
+    /** Lock secrets and show the gate. {@code holdClosed} blocks auto fingerprint raise. */
+    private void sealSession(boolean holdClosed) {
         lockHandler.removeCallbacks(autoLockRunnable);
+        lockHandler.removeCallbacks(idleLockRunnable);
         SecureClipboard.clearNow(this);
         btDiscoverableAsked = false;
         btPermsAsked = false;
-        nostr().stop();
-        SecApp.get().store().lock();
-        vault.lock();
+        try {
+            nostr().stop();
+        } catch (Exception ignored) {
+        }
+        com.sec.vault.net.VoiceIo.wipeOpenCache(this);
+        BubbleUi.clearCache();
+        try {
+            SecApp.get().store().lock();
+        } catch (Exception ignored) {
+        }
+        if (vault != null) vault.lock();
+        gateHeldClosed = holdClosed;
         showGate();
     }
 
-    /** Restart network after circle switch / identity change. */
-    public void restartSession() {
+    /** Irreversible destroy. Vault, sealed cache, voice files, keystore aliases. */
+    public static void panicWipe(MainActivity act) {
+        if (act == null) return;
         try {
-            nostr().stop();
-            if (vault.getIdentity() != null) {
-                nostr().start(vault.getIdentity());
+            act.nostr().stop();
+            com.sec.vault.net.VoiceIo.wipeOpenCache(act);
+            java.io.File voice = com.sec.vault.net.VoiceIo.voiceDir(act);
+            if (voice.exists()) {
+                java.io.File[] files = voice.listFiles();
+                if (files != null) {
+                    for (java.io.File f : files) //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                }
+                //noinspection ResultOfMethodCallIgnored
+                voice.delete();
             }
-            showShell();
-        } catch (Exception e) {
-            Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
-            lockEverything();
+            SecApp.get().store().clearAll();
+            if (act.vault != null) act.vault.wipe();
+        } catch (Exception ignored) {
         }
+        try {
+            act.finishAffinity();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Restart network after circle switch / identity change. Stay unlocked. */
+    public void restartSession() {
+        if (vault == null || !vault.isUnlocked()) {
+            // Already sealed; show gate so the user can unlock. Do not finish the app.
+            sealSession(false);
+            return;
+        }
+        try {
+            BubbleUi.clearCache();
+            // Do NOT nostr().stop() here. That kills embedded Tor and a follow-up
+            // start() aborts the process (libtor hs_circuitmap_init / SIGABRT).
+            if (vault.getIdentity() != null) {
+                nostr().switchIdentity(vault.getIdentity());
+            }
+        } catch (Exception e) {
+            // Vault is still open. Never bounce to the gate for a network failure.
+            Toast.makeText(this,
+                    e.getMessage() == null ? "Network error" : e.getMessage(),
+                    Toast.LENGTH_SHORT).show();
+        }
+        // Never replace the shell while account sheets may still be tearing down. 
+        // that was crashing the process on create/switch. Refresh in place instead.
+        Fragment f = getSupportFragmentManager().findFragmentById(R.id.root);
+        if (f instanceof ShellFragment && f.isAdded()) {
+            ((ShellFragment) f).onAccountChanged();
+            return;
+        }
+        showShell();
     }
 
     /**
@@ -199,7 +344,7 @@ public class MainActivity extends AppCompatActivity {
     public void setupBluetoothP2p() {
         if (!vault.isUnlocked() || !nostr().isBluetoothMode()) return;
 
-        // Mesh already up — never re-prompt.
+        // Mesh already up. Never re-prompt.
         if (nostr().isBluetoothMeshRunning()) return;
 
         BtPermissions.ensureAdapterOn(this);
@@ -221,7 +366,7 @@ public class MainActivity extends AppCompatActivity {
         nostr().startBluetoothMeshNow();
     }
 
-    /** Soft start from onResume — never opens system dialogs again. */
+    /** Soft start from onResume. Never opens system dialogs again. */
     public void ensureBluetoothMeshQuiet() {
         if (!vault.isUnlocked() || !nostr().isBluetoothMode()) return;
         if (nostr().isBluetoothMeshRunning()) return;
@@ -251,7 +396,7 @@ public class MainActivity extends AppCompatActivity {
                 nostr().startBluetoothMeshNow();
             }
         } else {
-            Toast.makeText(this, "Bluetooth denied — local P2P unavailable", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Bluetooth denied. Local P2P unavailable", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -260,15 +405,18 @@ public class MainActivity extends AppCompatActivity {
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == BtPermissions.REQ_DISCOVERABLE) {
-            // Accept or decline — start server either way (no second prompt).
+            // Accept or decline. Start server either way (no second prompt).
             nostr().startBluetoothMeshNow();
         }
     }
 
     private void replace(Fragment fragment, boolean forward) {
+        if (isFinishing() || isDestroyed()) return;
         var tx = getSupportFragmentManager().beginTransaction();
         if (forward) Motion.withSlideForward(tx);
         else Motion.withSlideRight(tx);
-        tx.replace(R.id.root, fragment).commit();
+        // Account switch dismisses a sheet then rebuilds the shell. Allow state loss
+        // so a mid-transition replace can't kill the activity.
+        tx.replace(R.id.root, fragment).commitAllowingStateLoss();
     }
 }

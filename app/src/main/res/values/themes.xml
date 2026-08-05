@@ -29,6 +29,7 @@
         <item name="android:colorBackground">@android:color/transparent</item>
         <item name="colorSurface">@color/bg2</item>
         <item name="colorPrimary">@color/accent</item>
+        <item name="android:windowSoftInputMode">adjustResize|stateAlwaysVisible</item>
     </style>
 
     <style name="Widget.SEC.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
@@ -38,30 +39,94 @@
 
     <style name="ShapeAppearance.SEC.BottomSheet" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">28dp</item>
-        <item name="cornerSizeTopRight">28dp</item>
+        <item name="cornerSizeTopLeft">20dp</item>
+        <item name="cornerSizeTopRight">20dp</item>
         <item name="cornerSizeBottomLeft">0dp</item>
         <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="Theme.SEC.FullScreenDialog" parent="Theme.SEC">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowAnimationStyle">@style/Animation.SEC.FullScreenDialog</item>
+    </style>
+
+    <style name="Animation.SEC.FullScreenDialog" parent="@android:style/Animation.Activity">
+        <item name="android:windowEnterAnimation">@anim/fade_slide_up</item>
+        <item name="android:windowExitAnimation">@anim/fade_out</item>
     </style>
 
     <style name="Widget.SEC.Button" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/accent</item>
         <item name="android:textColor">@color/bg</item>
-        <item name="android:textStyle">bold</item>
-        <item name="cornerRadius">16dp</item>
-        <item name="android:letterSpacing">0.02</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Widget.SEC.Button.Ghost" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="backgroundTint">@color/panel</item>
+        <item name="strokeColor">@color/line</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">14dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="TextSecTitle">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="TextSecName">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextSecBody">
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextSecCaption">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+
+    <style name="TextSecSection">
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
     </style>
 
     <style name="TextSecBrand">
         <item name="android:textColor">@color/ink</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:letterSpacing">-0.04</item>
-        <item name="android:fontFamily">sans-serif-black</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">-0.02</item>
     </style>
 
+    <!-- Display names. Never monospace. -->
     <style name="TextSecHandle">
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">@color/ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextSecMono">
+        <item name="android:textColor">@color/muted</item>
         <item name="android:fontFamily">monospace</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">12sp</item>
     </style>
 </resources>

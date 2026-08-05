@@ -8,10 +8,10 @@ import java.util.Arrays;
 
 /**
  * In-memory identity after unlock.
- * Private key is a wipeable {@code byte[]} — never stored as hex/nsec String.
+ * Private key is a wipeable {@code byte[]}. Never stored as hex/nsec String.
  */
 public final class Identity {
-    /** Wipeable secret — use {@link #wipe()} on lock. Do not encode to String. */
+    /** Wipeable secret. Use {@link #wipe()} on lock. Do not encode to String. */
     public byte[] privKey;
     public final byte[] pubKey;
     public final String pubHex;

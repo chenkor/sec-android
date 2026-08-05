@@ -5,18 +5,13 @@ import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.imageview.ShapeableImageView;
 import com.sec.vault.R;
@@ -29,6 +24,8 @@ import com.sec.vault.nostr.Hex;
 
 public class PeerSheetFragment extends BottomSheetDialogFragment {
     private static final String ARG_PUBKEY = "pubkey";
+    private String pendingRelayPubkey;
+    private String pendingRelayNpub;
 
     public static PeerSheetFragment newInstance(String pubkeyHex) {
         PeerSheetFragment f = new PeerSheetFragment();
@@ -114,60 +111,63 @@ public class PeerSheetFragment extends BottomSheetDialogFragment {
             Toast.makeText(requireContext(), "npub copied", Toast.LENGTH_SHORT).show();
         });
 
+        getParentFragmentManager().setFragmentResultListener(
+                FormSheetFragment.REQUEST_KEY, getViewLifecycleOwner(), (key, result) -> {
+                    if (!"peer_relay".equals(result.getString(FormSheetFragment.RESULT_TAG))) return;
+                    if (!FormSheetFragment.ACTION_PRIMARY.equals(
+                            result.getString(FormSheetFragment.RESULT_ACTION))) return;
+                    savePeerRelay(result.getString(FormSheetFragment.RESULT_VALUE, ""));
+                });
+
         btnClose.setOnLongClickListener(v -> {
             if (self) return true;
-            EditText input = new EditText(requireContext());
-            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-            input.setHint(R.string.peer_relay_hint);
-            input.setPadding(48, 32, 48, 32);
+            String current = "";
             for (LocalStore.Contact c : SecApp.get().store().contacts()) {
                 if (pubkey.equalsIgnoreCase(c.pubkey) && c.relayUrl != null) {
-                    input.setText(c.relayUrl);
+                    current = c.relayUrl;
                     break;
                 }
             }
-            new AlertDialog.Builder(requireContext())
-                    .setTitle("Private relay")
-                    .setMessage("Self-hosted wss:// for this contact. DMs will also be published there.")
-                    .setView(input)
-                    .setPositiveButton("OK", (d, w) -> {
-                        try {
-                            LocalStore.Contact c = new LocalStore.Contact();
-                            c.pubkey = pubkey;
-                            c.npub = npub;
-                            String url = input.getText() == null ? "" : input.getText().toString().trim();
-                            c.relayUrl = url.isEmpty() ? "" : url;
-                            SecApp.get().store().upsertContact(c);
-                            Toast.makeText(requireContext(),
-                                    url.isEmpty() ? "Relay removed" : "Private relay saved",
-                                    Toast.LENGTH_SHORT).show();
-                        } catch (Exception e) {
-                            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .setNegativeButton("Cancel", null)
-                    .show();
+            pendingRelayPubkey = pubkey;
+            pendingRelayNpub = npub;
+            FormSheetFragment.newInstance(
+                    "peer_relay",
+                    getString(R.string.peer_relay_title),
+                    getString(R.string.peer_relay_lede),
+                    getString(R.string.peer_relay_hint),
+                    current,
+                    getString(R.string.peer_relay_save),
+                    null,
+                    null,
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI,
+                    false, true, false
+            ).show(getParentFragmentManager(), "peer_relay");
             return true;
         });
 
         btnClose.setOnClickListener(v -> dismiss());
     }
 
+    private void savePeerRelay(String raw) {
+        if (pendingRelayPubkey == null || pendingRelayNpub == null) return;
+        try {
+            LocalStore.Contact c = new LocalStore.Contact();
+            c.pubkey = pendingRelayPubkey;
+            c.npub = pendingRelayNpub;
+            String url = raw == null ? "" : raw.trim();
+            c.relayUrl = url.isEmpty() ? "" : url;
+            SecApp.get().store().upsertContact(c);
+            Toast.makeText(requireContext(),
+                    url.isEmpty() ? "Relay removed" : "Private relay saved",
+                    Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     public void onStart() {
         super.onStart();
-        if (!(getDialog() instanceof BottomSheetDialog)) return;
-        BottomSheetDialog sheet = (BottomSheetDialog) getDialog();
-        FrameLayout bottom = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (bottom != null) {
-            bottom.setBackgroundResource(android.R.color.transparent);
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(bottom);
-            behavior.setSkipCollapsed(true);
-            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-            behavior.setDraggable(true);
-        }
-        if (sheet.getWindow() != null) {
-            sheet.getWindow().setDimAmount(0.55f);
-        }
+        SheetExpand.expand(this);
     }
 }

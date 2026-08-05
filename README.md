@@ -2,7 +2,7 @@
 
 # SEC Android
 
-Private Nostr messaging — local vault, built-in Tor.
+Private Nostr messaging, local vault, built-in Tor.
 
 [![Stars](https://img.shields.io/github/stars/chenkor/sec-android)](https://github.com/chenkor/sec-android/stargazers)
 [![Forks](https://img.shields.io/github/forks/chenkor/sec-android)](https://github.com/chenkor/sec-android/network/members)
@@ -25,17 +25,17 @@ Protocol: **NIP-17** DMs / **NIP-59** gift-wrap, **NIP-44** encryption. Interope
 
 ## Features
 
-- **Local vault** — sealed identity (password and/or biometrics); no automatic unlock
-- **Private DMs** — 1:1 NIP-17 conversations, NIP-44 content
-- **Private channels** — gift-wrap invite; create, invite, accept / decline
-- **Contacts** — SEC QR or `npub`
-- **Built-in Tor** — embedded Tor (Guardian Project); tor-only mode
-- **Bluetooth P2P** — RFCOMM mesh when IP networking is unavailable
-- **Disposable identities** — one npub per circle
-- **Relays** — editable list; TOFU certificate pinning
-- **Audio** — voice messages (IP network only)
-- **Locking** — configurable auto-lock; activity excluded from system recents
-- **Device** — no Android cloud backup; cleartext HTTP forbidden
+- **Local vault**: sealed identity (password and/or biometrics); no automatic unlock
+- **Private DMs**: 1:1 NIP-17 conversations, NIP-44 content
+- **Private channels**: gift-wrap invite; create, invite, accept / decline
+- **Contacts**: SEC QR or `npub`
+- **Built-in Tor**: embedded Tor (Guardian Project); tor-only mode
+- **Bluetooth P2P**: RFCOMM mesh when IP networking is unavailable
+- **Disposable identities**: one npub per circle
+- **Relays**: editable list; TOFU certificate pinning
+- **Audio**: voice messages (IP network only)
+- **Locking**: configurable auto-lock; activity excluded from system recents
+- **Device**: no Android cloud backup; cleartext HTTP forbidden
 
 ## Requirements
 
@@ -98,7 +98,7 @@ if there is a signature conflict.
 - Backup: `allowBackup=false`
 - Relays: TOFU pinning
 - UI: `excludeFromRecents`
-- No SEC server — only the configured relays
+- No SEC server. Only the configured relays
 
 ## Architecture
 
@@ -116,7 +116,7 @@ com.sec.vault
 | Repository | Role |
 | --- | --- |
 | [sec-android](https://github.com/chenkor/sec-android) | Android client (this repository) |
-| [sec-desktop](https://github.com/chenkor/sec-desktop) | Electron client (Windows / Linux) — early access |
+| [sec-desktop](https://github.com/chenkor/sec-desktop) | Electron client (Windows / Linux). Early access |
 
 ## License
 

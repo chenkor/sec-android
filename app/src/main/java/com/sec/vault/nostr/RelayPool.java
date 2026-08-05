@@ -139,16 +139,23 @@ public final class RelayPool {
         return proxyLabel == null ? "" : proxyLabel;
     }
 
-    /** Short-timeout client for image/link embeds (honors Tor proxy). */
+    /** Short-timeout client for image/link embeds. Fails closed when Tor-only and proxy down. */
     public synchronized OkHttpClient mediaClient() {
+        if (torEnabled && !proxyLive) {
+            throw new IllegalStateException("media blocked until Tor is ready");
+        }
+        int ping = 15 + new java.security.SecureRandom().nextInt(20);
         OkHttpClient.Builder b = new OkHttpClient.Builder()
-                .retryOnConnectionFailure(true)
-                .followRedirects(true)
-                .followSslRedirects(true)
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(20, TimeUnit.SECONDS)
-                .callTimeout(45, TimeUnit.SECONDS);
+               .retryOnConnectionFailure(true)
+               .followRedirects(true)
+               .followSslRedirects(true)
+               .connectTimeout(20, TimeUnit.SECONDS)
+               .readTimeout(30, TimeUnit.SECONDS)
+               .writeTimeout(20, TimeUnit.SECONDS)
+               .callTimeout(45, TimeUnit.SECONDS)
+               .pingInterval(ping, TimeUnit.SECONDS)
+               .addInterceptor(chain -> chain.proceed(
+                        chain.request().newBuilder().header("User-Agent", "").build()));
         if (proxy != null) b.proxy(proxy);
         return b.build();
     }
@@ -158,12 +165,15 @@ public final class RelayPool {
     }
 
     private OkHttpClient buildClient(Proxy proxy) {
+        int ping = 15 + new java.security.SecureRandom().nextInt(20);
         OkHttpClient.Builder b = new OkHttpClient.Builder()
-                .pingInterval(20, TimeUnit.SECONDS)
-                .retryOnConnectionFailure(true)
-                .connectTimeout(40, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.MILLISECONDS)
-                .writeTimeout(40, TimeUnit.SECONDS);
+               .pingInterval(ping, TimeUnit.SECONDS)
+               .retryOnConnectionFailure(true)
+               .connectTimeout(40, TimeUnit.SECONDS)
+               .readTimeout(0, TimeUnit.MILLISECONDS)
+               .writeTimeout(40, TimeUnit.SECONDS)
+               .addInterceptor(chain -> chain.proceed(
+                        chain.request().newBuilder().header("User-Agent", "").build()));
         if (proxy != null) b.proxy(proxy);
         if (pinner != null) pinner.apply(b);
         return b.build();
@@ -279,7 +289,10 @@ public final class RelayPool {
                 boolean ok = msg.getBoolean(2);
                 if (!ok) {
                     String reason = msg.length() > 3 ? msg.optString(3, "") : "";
-                    android.util.Log.w("SEC-relay", "OK false from " + url + ": " + reason);
+                    // Relay URLs are linkable metadata. Keep them out of logcat on release.
+                    if (com.sec.vault.BuildConfig.DEBUG) {
+                        android.util.Log.w("relay", "OK false from " + url + ": " + reason);
+                    }
                 }
             }
         } catch (Exception ignored) {
@@ -302,19 +315,26 @@ public final class RelayPool {
         }
     }
 
-    public void publishAlsoTo(NostrEvent event, List<String> extraUrls) {
-        publish(event);
-        if (extraUrls == null || extraUrls.isEmpty()) return;
+    /** Publish only to listed relays (connected sockets or ephemeral). */
+    public void publishOnlyTo(NostrEvent event, List<String> onlyUrls) {
+        if (event == null || onlyUrls == null || onlyUrls.isEmpty()) return;
         if (torEnabled && torOnly && !proxyLive) return;
         try {
             JSONArray msg = new JSONArray();
             msg.put("EVENT");
             msg.put(event.toJson());
             String payload = msg.toString();
-            for (String url : extraUrls) {
+            boolean sent = false;
+            for (String url : onlyUrls) {
                 if (url == null || url.trim().isEmpty()) continue;
-                if (urls.contains(url) || sockets.containsKey(url)) continue;
-                Request req = new Request.Builder().url(url.trim()).build();
+                String u = url.trim();
+                WebSocket existing = sockets.get(u);
+                if (existing != null) {
+                    existing.send(payload);
+                    sent = true;
+                    continue;
+                }
+                Request req = new Request.Builder().url(u).build();
                 client.newWebSocket(req, new WebSocketListener() {
                     @Override
                     public void onOpen(WebSocket webSocket, Response response) {
@@ -325,9 +345,20 @@ public final class RelayPool {
                         }
                     }
                 });
+                sent = true;
+            }
+            if (!sent) {
+                pendingPublish.offer(payload);
+                while (pendingPublish.size() > 200) pendingPublish.poll();
             }
         } catch (Exception ignored) {
         }
+    }
+
+    public void publishAlsoTo(NostrEvent event, List<String> extraUrls) {
+        publish(event);
+        if (extraUrls == null || extraUrls.isEmpty()) return;
+        publishOnlyTo(event, extraUrls);
     }
 
     private synchronized void flushPending(WebSocket ws) {

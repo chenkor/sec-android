@@ -3,7 +3,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg">
+    android:background="@color/bg"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <LinearLayout
         android:id="@+id/topbar"
@@ -12,58 +14,45 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingTop="10dp"
+        android:paddingTop="12dp"
         android:paddingBottom="10dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/meAvatar"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:contentDescription="Me"
-            android:padding="2dp"
-            android:scaleType="centerCrop"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.SEC.Circle"
-            app:strokeColor="@color/accent"
-            app:strokeWidth="2dp" />
-
-        <LinearLayout
+        <TextView
+            android:id="@+id/title"
+            style="@style/TextSecTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:text="@string/nav_channels" />
 
-            <TextView
-                android:id="@+id/meHandle"
-                style="@style/TextSecHandle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="\@sec"
-                android:textSize="15sp" />
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/meAvatar"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginStart="10dp"
+            android:contentDescription="Me"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.SEC.Circle" />
 
-            <TextView
-                android:id="@+id/title"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/nav_channels"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/meHandle"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/status"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_status_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="6dp"
+            android:layout_marginStart="10dp"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
             android:text="@string/status_connecting"
-            android:textColor="@color/accent"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <View
@@ -79,40 +68,187 @@
         android:id="@+id/content"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintBottom_toTopOf="@id/bottomNav"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/topDivider" />
 
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNav"
-        android:layout_width="0dp"
-        android:layout_height="72dp"
-        android:background="@drawable/bg_nav"
-        android:elevation="0dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="8dp"
-        app:itemActiveIndicatorStyle="@style/Widget.SEC.NavIndicator"
-        app:itemIconSize="24dp"
-        app:itemIconTint="@color/nav_color"
-        app:itemPaddingTop="6dp"
-        app:itemPaddingBottom="4dp"
-        app:itemRippleColor="@color/accent_dim"
-        app:itemTextAppearanceActive="@style/TextSecNavActive"
-        app:itemTextAppearanceInactive="@style/TextSecNavInactive"
-        app:itemTextColor="@color/nav_color"
-        app:labelVisibilityMode="labeled"
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/navPill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/nav_pill_margin_b"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:cardBackgroundColor="@color/nav_pill_bg"
+        app:cardCornerRadius="32dp"
+        app:cardElevation="8dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:menu="@menu/bottom_nav" />
+        app:strokeColor="@color/nav_pill_stroke"
+        app:strokeWidth="1dp">
+
+        <FrameLayout
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/nav_height"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <View
+                android:id="@+id/navIndicator"
+                android:layout_width="@dimen/nav_indicator_w"
+                android:layout_height="@dimen/nav_indicator_h"
+                android:layout_gravity="start|center_vertical"
+                android:background="@drawable/bg_nav_item_active"
+                android:transformPivotX="@dimen/nav_indicator_pivot_x"
+                android:transformPivotY="@dimen/nav_indicator_pivot_y" />
+
+            <LinearLayout
+                android:id="@+id/bottomNav"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <FrameLayout
+                    android:id="@+id/nav_channels"
+                    android:layout_width="@dimen/nav_item"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:contentDescription="@string/nav_channels"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/nav_channels_icon"
+                        android:layout_width="@dimen/nav_icon"
+                        android:layout_height="@dimen/nav_icon"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_channels"
+                        app:tint="@color/muted" />
+
+                    <TextView
+                        android:id="@+id/nav_channels_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_nav_badge"
+                        android:gravity="center"
+                        android:minWidth="16dp"
+                        android:paddingHorizontal="4dp"
+                        android:textColor="@color/bg"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/nav_messages"
+                    android:layout_width="@dimen/nav_item"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:contentDescription="@string/nav_messages"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/nav_messages_icon"
+                        android:layout_width="@dimen/nav_icon"
+                        android:layout_height="@dimen/nav_icon"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_messages"
+                        app:tint="@color/muted" />
+
+                    <TextView
+                        android:id="@+id/nav_messages_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="16dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_nav_badge"
+                        android:gravity="center"
+                        android:minWidth="16dp"
+                        android:paddingHorizontal="4dp"
+                        android:textColor="@color/bg"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/nav_scan"
+                    android:layout_width="@dimen/nav_item"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:contentDescription="@string/nav_scan"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/nav_scan_icon"
+                        android:layout_width="@dimen/nav_icon"
+                        android:layout_height="@dimen/nav_icon"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_scan"
+                        app:tint="@color/muted" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/nav_debug"
+                    android:layout_width="@dimen/nav_item"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:contentDescription="@string/nav_debug"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/nav_debug_icon"
+                        android:layout_width="@dimen/nav_icon"
+                        android:layout_height="@dimen/nav_icon"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_debug"
+                        app:tint="@color/muted" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/nav_profil"
+                    android:layout_width="@dimen/nav_item"
+                    android:layout_height="match_parent"
+                    android:clickable="true"
+                    android:clipChildren="false"
+                    android:contentDescription="@string/nav_profil"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/nav_profil_icon"
+                        android:layout_width="@dimen/nav_icon"
+                        android:layout_height="@dimen/nav_icon"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_profil"
+                        app:tint="@color/muted" />
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <View
         android:id="@+id/navDivider"
         android:layout_width="0dp"
-        android:layout_height="1dp"
-        android:background="@color/line"
-        app:layout_constraintBottom_toTopOf="@id/bottomNav"
-        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_height="0dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 </androidx.constraintlayout.widget.ConstraintLayout>

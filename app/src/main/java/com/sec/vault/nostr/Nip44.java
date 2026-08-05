@@ -191,7 +191,7 @@ public final class Nip44 {
         return out;
     }
 
-    /** Raw ECDH x-coordinate (not hashed) — required by NIP-44. */
+    /** Raw ECDH x-coordinate (not hashed). Required by NIP-44. */
     private static byte[] ecdhX(byte[] priv, byte[] theirPubXOnly) {
         ECNamedCurveParameterSpec spec = ECNamedCurveTable.getParameterSpec("secp256k1");
         ECDomainParameters domain = new ECDomainParameters(

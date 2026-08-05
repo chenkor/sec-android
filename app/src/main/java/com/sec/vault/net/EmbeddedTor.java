@@ -23,10 +23,26 @@ import org.torproject.jni.TorService;
 public final class EmbeddedTor {
     private static final String TAG = "EmbeddedTor";
 
+    /**
+     * Tor connection state and local port numbers are linkable metadata, and on
+     * older Android releases logcat is readable beyond this app. Log only in debug.
+     */
+    private static void dbg(String msg) {
+        if (com.sec.vault.BuildConfig.DEBUG) Log.i(TAG, msg);
+    }
+
+    private static void dbgWarn(String msg) {
+        if (com.sec.vault.BuildConfig.DEBUG) Log.w(TAG, msg);
+    }
+
+    private static void dbgErr(String msg, Throwable t) {
+        if (com.sec.vault.BuildConfig.DEBUG) Log.e(TAG, msg, t);
+    }
+
     public interface Listener {
         void onBootstrap(String status);
 
-        /** Tor is up — use httpPort for OkHttp (HTTP CONNECT). socksPort as fallback. */
+        /** Tor is up. Use httpPort for OkHttp (HTTP CONNECT). SocksPort as fallback. */
         void onReady(int httpPort, int socksPort);
 
         void onOff();
@@ -88,13 +104,13 @@ public final class EmbeddedTor {
             public void onServiceConnected(ComponentName name, IBinder binder) {
                 service = ((TorService.LocalBinder) binder).getService();
                 bound = true;
-                Log.i(TAG, "TorService connected");
+                dbg("TorService connected");
                 tryPublishPorts();
             }
 
             @Override
             public void onServiceDisconnected(ComponentName name) {
-                Log.w(TAG, "TorService disconnected");
+                dbgWarn("TorService disconnected");
                 service = null;
                 bound = false;
                 markOff();
@@ -110,7 +126,7 @@ public final class EmbeddedTor {
                 });
             }
         } catch (Exception e) {
-            Log.e(TAG, "bind failed", e);
+            dbgErr("bind failed", e);
             Listener l = listener;
             main.post(() -> {
                 if (l != null) l.onError(e.getMessage() == null ? "Tor bind error" : e.getMessage());
@@ -140,6 +156,12 @@ public final class EmbeddedTor {
                 app.unbindService(connection);
             } catch (Exception ignored) {
             }
+        }
+        // Ask TorService to shut down native tor. Unbind alone can leave libtor
+        // mid-lifecycle so a later start() aborts in hs_circuitmap_init.
+        try {
+            app.stopService(new Intent(app, TorService.class));
+        } catch (Exception ignored) {
         }
         bound = false;
         service = null;
@@ -197,7 +219,7 @@ public final class EmbeddedTor {
                 http = svc.getHttpTunnelPort();
                 socks = svc.getSocksPort();
             } catch (Exception e) {
-                Log.w(TAG, "port read: " + e);
+                dbgWarn("port read: " + e);
             }
             if (http <= 0 && socks <= 0) {
                 if (attempt < 40) { // ~20s
@@ -228,7 +250,7 @@ public final class EmbeddedTor {
             final int fSocks = socksPort;
             Listener l = listener;
             main.post(() -> {
-                Log.i(TAG, "Tor ready http=" + fHttp + " socks=" + fSocks);
+                dbg("Tor ready http=" + fHttp + " socks=" + fSocks);
                 if (l != null) l.onReady(fHttp, fSocks);
             });
         }, "sec-tor-ports").start();

@@ -31,6 +31,7 @@ import com.sec.vault.R;
 import com.sec.vault.SecApp;
 import com.sec.vault.data.LocalStore;
 import com.sec.vault.net.VoiceIo;
+import com.sec.vault.nostr.MsgCodec;
 import com.sec.vault.nostr.NostrService;
 
 import java.io.File;
@@ -48,6 +49,10 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
     private String peer;
     private final List<LocalStore.ChatMessage> data = new ArrayList<>();
     private BubbleAdapter adapter;
+    // Kept so a profile card arriving mid-conversation can refresh the header in place.
+    private TextView headerTitle;
+    private ShapeableImageView headerAvatar;
+    private String headerSeed;
     private RecyclerView list;
     private View empty;
     private EditText input;
@@ -96,8 +101,12 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
         TextView title = v.findViewById(R.id.threadTitle);
         TextView subtitle = v.findViewById(R.id.threadSubtitle);
         ShapeableImageView avatar = v.findViewById(R.id.threadAvatar);
+        headerSeed = handleSeed;
+        headerTitle = title;
+        headerAvatar = avatar;
         title.setText(ProfileUi.nameFor(peer, handleSeed));
         subtitle.setText(R.string.dm_encrypted);
+        // Quiet caption. Not a neon mono handle.
         avatar.setImageBitmap(ProfileUi.avatarFor(peer, 112));
         avatar.setOnClickListener(view -> {
             if (getParentFragmentManager().findFragmentByTag("peer_sheet") != null) return;
@@ -169,28 +178,14 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
     private void setRecordingUi(boolean on) {
         composerIdle.setVisibility(on ? View.GONE : View.VISIBLE);
         composerRecording.setVisibility(on ? View.VISIBLE : View.GONE);
-        composerBar.setBackgroundColor(requireContext().getColor(on ? R.color.rec_bg : R.color.bg2));
+        composerBar.setBackgroundColor(requireContext().getColor(R.color.bg));
         if (on) {
             recTimer.setText("0:00");
-            recLabel.setAlpha(1f);
-            recLabel.animate().cancel();
-            pulseRecLabel();
             recWave.setWaveColor(requireContext().getColor(R.color.accent));
             recWave.reset();
         } else {
-            recLabel.animate().cancel();
-            recLabel.setAlpha(1f);
             recWave.reset();
         }
-    }
-
-    private void pulseRecLabel() {
-        if (!recording || recLabel == null) return;
-        recLabel.animate()
-                .alpha(recLabel.getAlpha() > 0.55f ? 0.35f : 1f)
-                .setDuration(420)
-                .withEndAction(this::pulseRecLabel)
-                .start();
     }
 
     private void startRecording() {
@@ -281,10 +276,12 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
     }
 
     private int durationFor(LocalStore.ChatMessage m) {
-        if (m == null || m.audioPath == null) return 0;
+        if (m == null) return 0;
         Integer cached = durationCache.get(m.id);
         if (cached != null) return cached;
-        int d = VoiceIo.durationMs(new File(m.audioPath));
+        File f = VoiceIo.resolve(requireContext(), m.id, m.audioPath,
+                SecApp.get().store().sessionKey());
+        int d = VoiceIo.durationMs(f);
         if (d > 0) durationCache.put(m.id, d);
         return d;
     }
@@ -297,24 +294,42 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
     }
 
     private void toggleVoice(LocalStore.ChatMessage m) {
-        if (m.audioPath == null) {
-            Toast.makeText(requireContext(), "Audio unavailable", Toast.LENGTH_SHORT).show();
+        if (m == null || !"voice".equals(m.kind)) return;
+        // Re-resolve from live inbox. Adapter snapshot can be stale after reloads.
+        LocalStore.ChatMessage live = null;
+        for (LocalStore.ChatMessage x : data) {
+            if (m.id != null && m.id.equals(x.id)) {
+                live = x;
+                break;
+            }
+        }
+        if (live == null) live = m;
+        File f = VoiceIo.resolve(requireContext(), live.id, live.audioPath,
+                SecApp.get().store().sessionKey());
+        if (f == null) {
+            Toast.makeText(requireContext(), R.string.voice_unavailable, Toast.LENGTH_SHORT).show();
             return;
         }
-        File f = new File(m.audioPath);
-        if (!f.exists()) {
-            Toast.makeText(requireContext(), "Audio file missing", Toast.LENGTH_SHORT).show();
-            return;
+        // Keep sealed path in store. Play cache is ephemeral under voice-open/.
+        File sealed = VoiceIo.fileForId(requireContext(), live.id);
+        if (sealed != null && sealed.getName().endsWith(".secv")
+                && (live.audioPath == null || !sealed.getAbsolutePath().equals(live.audioPath))) {
+            LocalStore.ChatMessage patch = new LocalStore.ChatMessage();
+            patch.id = live.id;
+            patch.audioPath = sealed.getAbsolutePath();
+            SecApp.get().store().updateMessage(patch);
+            live.audioPath = sealed.getAbsolutePath();
         }
         try {
-            voice.play(f, new VoiceIo.ProgressListener() {
+            final String msgId = live.id;
+            voice.play(requireContext(), f, new VoiceIo.ProgressListener() {
                 @Override
                 public void onProgress(int positionMs, int durationMs) {
                     if (!isAdded()) return;
-                    playingMsgId = m.id;
+                    playingMsgId = msgId;
                     playPosMs = positionMs;
                     playDurMs = durationMs;
-                    if (durationMs > 0) durationCache.put(m.id, durationMs);
+                    if (durationMs > 0) durationCache.put(msgId, durationMs);
                     adapter.setPlayback(playingMsgId, playPosMs, playDurMs, voice.isPlaying());
                 }
 
@@ -326,27 +341,63 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
                     playPosMs = 0;
                     adapter.setPlayback(null, 0, dur, false);
                 }
+
+                @Override
+                public void onError(String message) {
+                    if (!isAdded()) return;
+                    clearPlaybackState();
+                    Toast.makeText(requireContext(),
+                            message == null || message.isEmpty()
+                                    ? getString(R.string.voice_play_failed) : message,
+                            Toast.LENGTH_SHORT).show();
+                }
             });
-            playingMsgId = m.id;
-            adapter.setPlayback(playingMsgId, playPosMs, Math.max(playDurMs, durationFor(m)), voice.isPlaying());
+            // Reflect real player state. Pause must show the play icon, not pause.
+            playingMsgId = msgId;
+            boolean nowPlaying = voice.isPlaying();
+            adapter.setPlayback(
+                    playingMsgId,
+                    playPosMs,
+                    Math.max(playDurMs, durationFor(live)),
+                    nowPlaying);
         } catch (Exception e) {
-            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
+            clearPlaybackState();
+            String msg = e.getMessage();
+            Toast.makeText(requireContext(),
+                    msg == null || msg.isEmpty() ? getString(R.string.voice_play_failed) : msg,
+                    Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void reload() {
+    /** Refresh bubbles only. Never notifyInboxUpdated (that re-entered reload forever). */
+    private void bindMessages(boolean scrollToEnd) {
+        String prevLast = data.isEmpty() ? null : data.get(data.size() - 1).id;
         data.clear();
         for (LocalStore.ChatMessage m : SecApp.get().store().inbox()) {
-            if (peer.equals(m.peer)) data.add(m);
+            if (peer.equals(m.peer) && !MsgCodec.isControl(m.text)) {
+                data.add(m);
+            }
         }
         Collections.sort(data, (a, b) -> Long.compare(a.ts, b.ts));
         adapter.notifyDataSetChanged();
         empty.setVisibility(data.isEmpty() ? View.VISIBLE : View.GONE);
-        if (!data.isEmpty()) list.scrollToPosition(data.size() - 1);
+        String newLast = data.isEmpty() ? null : data.get(data.size() - 1).id;
+        boolean grew = newLast != null && (prevLast == null || !newLast.equals(prevLast));
+        if (!data.isEmpty() && (scrollToEnd || grew)) {
+            list.scrollToPosition(data.size() - 1);
+        }
+    }
+
+    private void reload() {
+        bindMessages(true);
         SecApp.get().store().markPeerRead(peer);
         NostrService nostr = ((MainActivity) requireActivity()).nostr();
         nostr.sendReadReceipt(peer);
-        nostr.notifyInboxUpdated();
+        // Update nav badge without bouncing back into this fragment's reload.
+        Fragment parent = getParentFragment();
+        if (parent instanceof ShellFragment) {
+            ((ShellFragment) parent).refreshUnreadBadge();
+        }
     }
 
     private static String formatMs(long ms) {
@@ -388,11 +439,23 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
         recTimer = null;
         recLabel = null;
         recWave = null;
+        headerTitle = null;
+        headerAvatar = null;
         super.onDestroyView();
     }
 
     @Override public void onFeedUpdated() {}
-    @Override public void onInboxUpdated() { reload(); }
+    @Override public void onInboxUpdated() {
+        // External inbox change. Refresh list only (do not mark-read/notify loop).
+        if (!isAdded()) return;
+        bindMessages(false);
+    }
+    @Override public void onProfileUpdated() {
+        // A name or picture can land after the header was drawn.
+        if (!isAdded() || headerTitle == null || headerAvatar == null) return;
+        headerTitle.setText(ProfileUi.nameFor(peer, headerSeed != null ? headerSeed : peer));
+        headerAvatar.setImageBitmap(ProfileUi.avatarFor(peer, 112));
+    }
     @Override public void onStatus(String label, String kind) {}
     @Override public void onRelaysChanged() {}
 
@@ -448,7 +511,7 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
         @Override
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             return new VH(LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_bubble, parent, false));
+                   .inflate(R.layout.item_bubble, parent, false));
         }
 
         @Override
@@ -483,20 +546,37 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
                 h.voiceRow.setVisibility(View.VISIBLE);
                 if (h.linkEmbed != null) h.linkEmbed.setVisibility(View.GONE);
                 h.play.setBackgroundResource(out ? R.drawable.bg_voice_play : R.drawable.bg_voice_play_in);
-                h.play.setColorFilter(h.itemView.getContext().getColor(out ? R.color.bg : R.color.accent));
-                h.voiceLabel.setTextColor(h.itemView.getContext().getColor(
-                        out ? R.color.accent : R.color.muted));
-                View.OnClickListener tap = v -> play.play(m);
+                h.play.setColorFilter(h.itemView.getContext().getColor(
+                        out ? R.color.bg : R.color.accent));
+                if (h.bars != null) {
+                    h.bars.setSeed(m.id);
+                    int played = h.itemView.getContext().getColor(R.color.accent);
+                    int rest = h.itemView.getContext().getColor(
+                            out ? R.color.accent_dim : R.color.line);
+                    // Outgoing: rest bars slightly lighter green on green bubble.
+                    if (out) {
+                        rest = 0xFF2A5A3C;
+                    }
+                    h.bars.setColors(played, rest);
+                }
+                View.OnClickListener tap = v -> {
+                    int pos = h.getBindingAdapterPosition();
+                    if (pos == RecyclerView.NO_POSITION || pos < 0 || pos >= data.size()) return;
+                    play.play(data.get(pos));
+                };
                 h.play.setOnClickListener(tap);
                 h.voiceRow.setOnClickListener(tap);
+                h.body.setOnClickListener(tap);
                 bindPlayback(h, m);
             } else {
                 h.text.setVisibility(View.VISIBLE);
                 h.voiceRow.setVisibility(View.GONE);
+                if (h.bars != null) h.bars.setPlaying(false);
                 BubbleUi.bind(h.text, h.linkEmbed, h.embedImage, h.embedCard,
                         h.embedHost, h.embedPath, m.text);
                 h.play.setOnClickListener(null);
                 h.voiceRow.setOnClickListener(null);
+                h.body.setOnClickListener(null);
             }
 
             h.time.setText(TimeFmt.clock(m.ts));
@@ -504,7 +584,7 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
             if (out) {
                 h.status.setVisibility(View.VISIBLE);
                 boolean read = "read".equals(m.status);
-                h.status.setText(read ? ">>" : ">");
+                h.status.setText(read ? "✓✓" : "✓");
                 h.status.setTextColor(h.itemView.getContext().getColor(
                         read ? R.color.accent : R.color.muted));
             } else {
@@ -522,16 +602,12 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
             h.play.setContentDescription(h.itemView.getContext().getString(
                     isPlaying ? R.string.pause_voice : R.string.play_voice));
 
-            int progress = dur > 0 ? (int) Math.min(1000, Math.round(pos * 1000f / dur)) : 0;
-            h.progress.setProgress(progress);
-
-            if (active && (isPlaying || pos > 0)) {
-                h.duration.setText(formatMs(pos));
-                h.voiceLabel.setText(isPlaying ? "PLAY" : "PAUSE");
-            } else {
-                h.duration.setText(formatMs(dur));
-                h.voiceLabel.setText(R.string.voice_sig);
+            float frac = dur > 0 ? Math.min(1f, pos / (float) dur) : 0f;
+            if (h.bars != null) {
+                h.bars.setProgress(active ? frac : 0f);
+                h.bars.setPlaying(isPlaying);
             }
+            h.duration.setText(formatMs(active && (isPlaying || pos > 0) ? pos : dur));
         }
 
         @Override public int getItemCount() { return data.size(); }
@@ -541,6 +617,7 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
             ShapeableImageView avatar;
             ImageButton play;
             ProgressBar progress;
+            VoiceBarsView bars;
             ImageView embedImage;
             View body;
             View voiceRow;
@@ -558,6 +635,7 @@ public class ThreadFragment extends Fragment implements NostrService.UiListener 
                 avatar = v.findViewById(R.id.bubbleAvatar);
                 play = v.findViewById(R.id.bubblePlay);
                 progress = v.findViewById(R.id.voiceProgress);
+                bars = v.findViewById(R.id.voiceBars);
                 duration = v.findViewById(R.id.voiceDuration);
                 voiceLabel = v.findViewById(R.id.voiceLabel);
                 body = v.findViewById(R.id.bubbleBody);

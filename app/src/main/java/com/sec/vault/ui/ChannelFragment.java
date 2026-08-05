@@ -34,17 +34,26 @@ import java.util.List;
 
 public class ChannelFragment extends Fragment implements NostrService.UiListener {
     private static final String ARG = "category";
+    private static final String ARG_ROOM = "room";
     private String categoryId;
+    private String roomId;
     private final List<NostrEvent> data = new ArrayList<>();
     private PostAdapter adapter;
     private RecyclerView list;
     private View empty;
     private TextView subtitle;
+    private TextView title;
+    private String roomTitle = "general";
 
     public static ChannelFragment newInstance(String categoryId) {
+        return newInstance(categoryId, null);
+    }
+
+    public static ChannelFragment newInstance(String categoryId, @Nullable String roomId) {
         ChannelFragment f = new ChannelFragment();
         Bundle b = new Bundle();
         b.putString(ARG, categoryId);
+        if (roomId != null) b.putString(ARG_ROOM, roomId);
         f.setArguments(b);
         return f;
     }
@@ -54,14 +63,21 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         categoryId = requireArguments().getString(ARG, Channels.DEFAULT_ID);
+        roomId = requireArguments().getString(ARG_ROOM, null);
+        if (roomId == null || !Channels.isValidId(roomId)) {
+            roomId = SecApp.get().store().defaultRoomId(categoryId);
+        }
+        LocalStore.Room room = SecApp.get().store().channelRoom(categoryId, roomId);
+        roomTitle = room != null && room.title != null && !room.title.isEmpty()
+                ? room.title : roomId;
+
         Channels.Def def = Channels.byId(categoryId, SecApp.get().store());
         View v = inflater.inflate(R.layout.fragment_thread, container, false);
 
-        TextView title = v.findViewById(R.id.threadTitle);
+        title = v.findViewById(R.id.threadTitle);
         subtitle = v.findViewById(R.id.threadSubtitle);
         ShapeableImageView avatar = v.findViewById(R.id.threadAvatar);
-        String channelTitle = def.title(requireContext());
-        title.setText(channelTitle);
+        title.setText(getString(R.string.room_hash_prefix, roomTitle));
         refreshSubtitle();
         avatar.setStrokeWidth(0f);
         avatar.setImageResource(def.iconRes);
@@ -93,7 +109,7 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
         list.setAdapter(adapter);
 
         EditText input = v.findViewById(R.id.threadInput);
-        input.setHint(getString(R.string.channel_hint, channelTitle.toLowerCase()));
+        input.setHint(getString(R.string.channel_hint, roomTitle.toLowerCase()));
         ImageButton send = v.findViewById(R.id.btnSend);
 
         v.findViewById(R.id.btnBack).setOnClickListener(view -> {
@@ -106,7 +122,8 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
             String text = input.getText().toString().trim();
             if (text.isEmpty()) return;
             try {
-                ((MainActivity) requireActivity()).nostr().publishChannelPost(text, categoryId);
+                ((MainActivity) requireActivity()).nostr()
+                        .publishChannelPost(text, categoryId, roomId);
                 input.setText("");
                 reload();
             } catch (Exception e) {
@@ -114,6 +131,40 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
             }
         };
         ChatComposer.bind(v, input, send, doSend);
+
+        getChildFragmentManager().setFragmentResultListener(ConfirmSheetFragment.REQUEST_KEY, this,
+                (requestKey, result) -> {
+                    String tag = result.getString(ConfirmSheetFragment.RESULT_TAG);
+                    if (!result.getBoolean(ConfirmSheetFragment.RESULT_CONFIRMED)) return;
+                    try {
+                        int n;
+                        if ("delete_channel".equals(tag)) {
+                            n = ((MainActivity) requireActivity()).nostr().deleteServer(categoryId);
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.channel_deleted, n), Toast.LENGTH_SHORT).show();
+                        } else if ("leave_channel".equals(tag)) {
+                            n = ((MainActivity) requireActivity()).nostr().leaveChannel(categoryId);
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.channel_left, n), Toast.LENGTH_SHORT).show();
+                        } else {
+                            return;
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(requireContext(),
+                                e.getMessage() == null
+                                        ? getString(R.string.channel_owner_cannot_leave)
+                                        : e.getMessage(),
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Fragment parent = getParentFragment();
+                    if (parent instanceof ShellFragment) {
+                        ((ShellFragment) parent).showChannels();
+                        return;
+                    }
+                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
+                });
+
         reload();
         return v;
     }
@@ -121,19 +172,83 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
     private void refreshSubtitle() {
         if (subtitle == null) return;
         Channels.Def def = Channels.byId(categoryId, SecApp.get().store());
-        subtitle.setText(def.description(requireContext()));
+        subtitle.setText(def.title(requireContext()));
+        LocalStore.Room room = SecApp.get().store().channelRoom(categoryId, roomId);
+        if (room != null && room.title != null && !room.title.isEmpty()) {
+            roomTitle = room.title;
+            if (title != null) title.setText(getString(R.string.room_hash_prefix, roomTitle));
+        }
     }
 
     private void showChannelMenu() {
-        String[] items = new String[]{
-                getString(R.string.channel_menu_invite),
-                getString(R.string.channel_menu_leave)
-        };
+        Identity me = SecApp.get().nostr().identity();
+        boolean owner = me != null
+                && SecApp.get().store().isChannelStaff(categoryId, me.pubHex);
+        ArrayList<String> items = new ArrayList<>();
+        items.add(getString(R.string.channel_menu_invite));
+        if (owner) {
+            items.add(getString(R.string.channel_menu_transfer));
+            items.add(getString(R.string.channel_menu_delete));
+        } else {
+            items.add(getString(R.string.channel_menu_leave));
+        }
+        String[] labels = items.toArray(new String[0]);
         new AlertDialog.Builder(requireContext())
-                .setItems(items, (d, which) -> {
-                    if (which == 0) pickContactToInvite();
-                    else confirmDeleteLocal();
+                .setItems(labels, (d, which) -> {
+                    String chosen = labels[which];
+                    if (chosen.equals(getString(R.string.channel_menu_invite))) {
+                        pickContactToInvite();
+                    } else if (chosen.equals(getString(R.string.channel_menu_transfer))) {
+                        pickMemberToTransfer();
+                    } else if (chosen.equals(getString(R.string.channel_menu_delete))) {
+                        confirmDeleteServer();
+                    } else {
+                        confirmLeave();
+                    }
                 })
+                .show();
+    }
+
+    private void pickMemberToTransfer() {
+        Identity me = SecApp.get().nostr().identity();
+        List<String> members = SecApp.get().store().channelMembers(categoryId);
+        List<String> candidates = new ArrayList<>();
+        for (String m : members) {
+            if (m == null || m.length() != 64) continue;
+            if (me != null && m.equalsIgnoreCase(me.pubHex)) continue;
+            candidates.add(m);
+        }
+        if (candidates.isEmpty()) {
+            Toast.makeText(requireContext(), R.string.channel_transfer_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] labels = new String[candidates.size()];
+        for (int i = 0; i < candidates.size(); i++) {
+            labels[i] = ProfileUi.nameFor(candidates.get(i), candidates.get(i));
+        }
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.channel_transfer_title)
+                .setItems(labels, (d, which) -> {
+                    String peer = candidates.get(which);
+                    String name = ProfileUi.nameFor(peer, peer);
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.channel_transfer_title)
+                            .setMessage(getString(R.string.channel_transfer_confirm, name))
+                            .setPositiveButton(android.R.string.ok, (d2, w2) -> {
+                                try {
+                                    ((MainActivity) requireActivity()).nostr()
+                                            .transferOwnership(categoryId, peer);
+                                    Toast.makeText(requireContext(), R.string.channel_transfer_done,
+                                            Toast.LENGTH_SHORT).show();
+                                } catch (Exception e) {
+                                    Toast.makeText(requireContext(), e.getMessage(),
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            })
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -178,27 +293,41 @@ public class ChannelFragment extends Fragment implements NostrService.UiListener
                 .show();
     }
 
-    private void confirmDeleteLocal() {
+    private void confirmLeave() {
+        Identity me = SecApp.get().nostr().identity();
+        if (me != null && SecApp.get().store().isChannelStaff(categoryId, me.pubHex)) {
+            Toast.makeText(requireContext(), R.string.channel_owner_cannot_leave, Toast.LENGTH_LONG).show();
+            return;
+        }
         Channels.Def def = Channels.byId(categoryId, SecApp.get().store());
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.channel_delete_title)
-                .setMessage(getString(R.string.channel_delete_msg)
-                        + "\n\n« " + def.title(requireContext()) + " »")
-                .setPositiveButton(R.string.channel_delete, (d, w) -> {
-                    int n = ((MainActivity) requireActivity()).nostr().deleteChannelLocal(categoryId);
-                    Toast.makeText(requireContext(),
-                            getString(R.string.channel_deleted, n), Toast.LENGTH_SHORT).show();
-                    Fragment parent = getParentFragment();
-                    if (parent instanceof ShellFragment && ((ShellFragment) parent).goBack()) return;
-                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        ConfirmSheetFragment.newInstance(
+                "leave_channel",
+                getString(R.string.channel_leave_title),
+                getString(R.string.channel_leave_msg) + "\n\n« " + def.title(requireContext()) + " »",
+                getString(R.string.channel_leave),
+                true
+        ).show(getChildFragmentManager(), "leave_channel");
+    }
+
+    private void confirmDeleteServer() {
+        Identity me = SecApp.get().nostr().identity();
+        if (me == null || !SecApp.get().store().isChannelStaff(categoryId, me.pubHex)) {
+            Toast.makeText(requireContext(), R.string.channel_owner_cannot_leave, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Channels.Def def = Channels.byId(categoryId, SecApp.get().store());
+        ConfirmSheetFragment.newInstance(
+                "delete_channel",
+                getString(R.string.channel_delete_title),
+                getString(R.string.channel_delete_msg) + "\n\n« " + def.title(requireContext()) + " »",
+                getString(R.string.channel_delete),
+                true
+        ).show(getChildFragmentManager(), "delete_channel");
     }
 
     private void reload() {
         data.clear();
-        data.addAll(SecApp.get().store().feed(categoryId));
+        data.addAll(SecApp.get().store().feed(categoryId, roomId));
         Collections.reverse(data);
         adapter.notifyDataSetChanged();
         empty.setVisibility(data.isEmpty() ? View.VISIBLE : View.GONE);

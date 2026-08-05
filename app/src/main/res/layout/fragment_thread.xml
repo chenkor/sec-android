@@ -3,32 +3,32 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg"
     android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/chatHeader"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="8dp">
+        android:paddingStart="4dp"
+        android:paddingEnd="8dp">
 
         <ImageButton
             android:id="@+id/btnBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/back"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_back"
             app:tint="@color/ink" />
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/threadAvatar"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="@dimen/avatar_thread"
+            android:layout_height="@dimen/avatar_thread"
             android:contentDescription="@string/peer_avatar"
             android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.SEC.Circle" />
@@ -36,38 +36,36 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/threadTitle"
+                style="@style/TextSecName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:singleLine="true"
-                android:textColor="@color/ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/threadSubtitle"
+                style="@style/TextSecCaption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:fontFamily="monospace"
                 android:singleLine="true"
-                android:textColor="@color/accent"
-                android:textSize="10sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/btnThreadMore"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/channel_delete"
-            android:padding="8dp"
+            android:padding="10dp"
             android:src="@drawable/ic_more"
             android:visibility="gone"
             app:tint="@color/muted" />
@@ -81,16 +79,18 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:background="@color/bg">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/bubbleList"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingHorizontal="12dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="8dp" />
+            android:overScrollMode="ifContentScrolls"
+            android:paddingHorizontal="10dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp" />
 
         <LinearLayout
             android:id="@+id/chatEmpty"
@@ -99,14 +99,14 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="32dp"
+            android:padding="40dp"
             android:visibility="gone">
 
             <ImageView
                 android:id="@+id/chatEmptyIcon"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
-                android:alpha="0.55"
+                android:alpha="0.45"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_channels"
                 app:tint="@color/muted" />
@@ -115,22 +115,18 @@
                 android:id="@+id/chatEmptyTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:textAllCaps="true"
+                android:layout_marginTop="14dp"
+                android:fontFamily="sans-serif-medium"
                 android:textColor="@color/ink"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textSize="16sp" />
 
             <TextView
                 android:id="@+id/chatEmptyHint"
+                style="@style/TextSecCaption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:gravity="center"
-                android:textColor="@color/muted"
-                android:textSize="12sp" />
+                android:gravity="center" />
         </LinearLayout>
     </FrameLayout>
 
@@ -138,16 +134,16 @@
         android:id="@+id/composerBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bg2"
-        android:paddingHorizontal="10dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="10dp">
+        android:background="@color/bg"
+        android:paddingHorizontal="8dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="8dp">
 
         <LinearLayout
             android:id="@+id/composerIdle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="bottom"
             android:orientation="horizontal">
 
             <EditText
@@ -160,83 +156,89 @@
                 android:imeOptions="actionSend"
                 android:inputType="textCapSentences|textMultiLine"
                 android:maxLines="5"
-                android:minHeight="46dp"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="11dp"
+                android:minHeight="@dimen/composer_min"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="10dp"
                 android:textColor="@color/ink"
                 android:textColorHint="@color/muted"
-                android:textSize="14sp" />
+                android:textSize="15sp" />
 
-            <ImageButton
-                android:id="@+id/btnMic"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+            <FrameLayout
+                android:layout_width="@dimen/action_btn"
+                android:layout_height="@dimen/action_btn"
                 android:layout_marginStart="6dp"
-                android:background="@drawable/bg_mic_btn"
-                android:contentDescription="@string/record_voice"
-                android:padding="11dp"
-                android:src="@drawable/ic_mic"
-                app:tint="@color/muted" />
+                android:layout_marginBottom="0dp">
 
-            <ImageButton
-                android:id="@+id/btnSend"
-                android:layout_width="46dp"
-                android:layout_height="46dp"
-                android:layout_marginStart="6dp"
-                android:alpha="0.3"
-                android:background="@drawable/bg_send_btn"
-                android:contentDescription="@string/send"
-                android:enabled="false"
-                android:padding="11dp"
-                android:src="@drawable/ic_send" />
+                <ImageButton
+                    android:id="@+id/btnMic"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_mic_btn"
+                    android:contentDescription="@string/record_voice"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_mic"
+                    app:tint="@color/bg" />
+
+                <ImageButton
+                    android:id="@+id/btnSend"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_send_btn"
+                    android:contentDescription="@string/send"
+                    android:enabled="false"
+                    android:padding="10dp"
+                    android:src="@drawable/ic_send"
+                    android:visibility="gone"
+                    app:tint="@color/bg" />
+            </FrameLayout>
         </LinearLayout>
 
         <LinearLayout
             android:id="@+id/composerRecording"
             android:layout_width="match_parent"
-            android:layout_height="52dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_recording_bar"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="6dp"
+            android:paddingHorizontal="4dp"
             android:visibility="gone">
 
             <ImageButton
                 android:id="@+id/btnRecCancel"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/bg_rec_cancel"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/cancel_recording"
                 android:padding="10dp"
                 android:src="@drawable/ic_close"
                 app:tint="@color/danger" />
 
+            <View
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_rec_dot" />
+
             <TextView
                 android:id="@+id/recLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.14"
-                android:text="@string/rec_live"
-                android:textColor="@color/danger"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/recTimer"
-                android:layout_width="40dp"
+                android:layout_width="44dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:fontFamily="monospace"
+                android:layout_marginStart="8dp"
+                android:fontFamily="sans-serif-medium"
                 android:text="0:00"
                 android:textColor="@color/ink"
-                android:textSize="12sp" />
+                android:textSize="14sp" />
 
             <com.sec.vault.ui.WaveformView
                 android:id="@+id/recWave"
                 android:layout_width="0dp"
-                android:layout_height="28dp"
+                android:layout_height="26dp"
                 android:layout_marginHorizontal="8dp"
                 android:layout_weight="1" />
 
@@ -247,7 +249,8 @@
                 android:background="@drawable/bg_rec_send"
                 android:contentDescription="@string/send"
                 android:padding="10dp"
-                android:src="@drawable/ic_check" />
+                android:src="@drawable/ic_check"
+                app:tint="@color/bg" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

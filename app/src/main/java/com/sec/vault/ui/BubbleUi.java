@@ -1,6 +1,5 @@
 package com.sec.vault.ui;
 
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
@@ -50,6 +49,10 @@ final class BubbleUi {
     };
 
     private BubbleUi() {}
+
+    static void clearCache() {
+        CACHE.evictAll();
+    }
 
     static void bind(
             TextView text,
@@ -187,10 +190,16 @@ final class BubbleUi {
     }
 
     static void openUrl(View v, String url) {
+        // Hardened: never open system browser (clearnet side-channel). Copy only.
         try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(normalizeUrl(url)));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            v.getContext().startActivity(i);
+            String u = normalizeUrl(url);
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    v.getContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("link", u));
+                android.widget.Toast.makeText(v.getContext(), "Link copied (browser blocked)",
+                        android.widget.Toast.LENGTH_SHORT).show();
+            }
         } catch (Exception ignored) {
         }
     }
@@ -216,10 +225,14 @@ final class BubbleUi {
 
     private static Bitmap fetchBitmap(String url) {
         try {
+            if (SecApp.get().store().isTorEnabled() && !SecApp.get().nostr().pool().isProxyLive()) {
+                return null;
+            }
             OkHttpClient client = SecApp.get().nostr().pool().mediaClient();
             Request req = new Request.Builder()
                     .url(url)
                     .header("Accept", "image/*,*/*")
+                    .header("User-Agent", "")
                     .get()
                     .build();
             try (Response res = client.newCall(req).execute()) {

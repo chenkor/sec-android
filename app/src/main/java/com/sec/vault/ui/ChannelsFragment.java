@@ -1,18 +1,15 @@
 package com.sec.vault.ui;
 
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -30,8 +27,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ChannelsFragment extends Fragment implements NostrService.UiListener {
+    private static final String TAG_CREATE = "create_channel";
+    private static final String TAG_LEAVE = "leave_channel";
+    private static final String TAG_DELETE = "delete_channel";
+
     private ChannelAdapter adapter;
     private View empty;
+    private String pendingActionId;
+    private boolean pendingIsDelete;
 
     @Nullable
     @Override
@@ -44,10 +47,10 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
                 id -> {
                     Fragment parent = getParentFragment();
                     if (parent instanceof ShellFragment) {
-                        ((ShellFragment) parent).showChannel(id);
+                        ((ShellFragment) parent).showServerRooms(id);
                     }
                 },
-                this::confirmDelete,
+                this::confirmLeaveOrDelete,
                 this::acceptInvite,
                 this::declineInvite);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -58,38 +61,75 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
             Motion.press(fab);
             askCreateChannel();
         });
+
+        getChildFragmentManager().setFragmentResultListener(FormSheetFragment.REQUEST_KEY, this,
+                (requestKey, result) -> {
+                    if (!TAG_CREATE.equals(result.getString(FormSheetFragment.RESULT_TAG))) return;
+                    if (!FormSheetFragment.ACTION_PRIMARY.equals(
+                            result.getString(FormSheetFragment.RESULT_ACTION))) return;
+                    createChannel(result.getString(FormSheetFragment.RESULT_VALUE, ""));
+                });
+        getChildFragmentManager().setFragmentResultListener(ConfirmSheetFragment.REQUEST_KEY, this,
+                (requestKey, result) -> {
+                    String tag = result.getString(ConfirmSheetFragment.RESULT_TAG);
+                    if (!result.getBoolean(ConfirmSheetFragment.RESULT_CONFIRMED)) return;
+                    if (pendingActionId == null) return;
+                    String id = pendingActionId;
+                    boolean isDelete = pendingIsDelete;
+                    pendingActionId = null;
+                    pendingIsDelete = false;
+                    if (!TAG_LEAVE.equals(tag) && !TAG_DELETE.equals(tag)) return;
+                    try {
+                        int n;
+                        if (isDelete || TAG_DELETE.equals(tag)) {
+                            n = ((MainActivity) requireActivity()).nostr().deleteServer(id);
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.channel_deleted, n), Toast.LENGTH_SHORT).show();
+                        } else {
+                            n = ((MainActivity) requireActivity()).nostr().leaveChannel(id);
+                            Toast.makeText(requireContext(),
+                                    getString(R.string.channel_left, n), Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(requireContext(),
+                                e.getMessage() == null
+                                        ? getString(R.string.channel_owner_cannot_leave)
+                                        : e.getMessage(),
+                                Toast.LENGTH_SHORT).show();
+                    }
+                    reload();
+                });
+
         reload();
         return v;
     }
 
     private void askCreateChannel() {
-        EditText input = new EditText(requireContext());
-        input.setHint(R.string.channel_create_hint);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setTextColor(requireContext().getColor(R.color.ink));
-        input.setHintTextColor(requireContext().getColor(R.color.muted));
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
-        input.setPadding(pad, pad, pad, pad);
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.channel_create)
-                .setMessage(R.string.channel_custom_desc)
-                .setView(input)
-                .setPositiveButton(R.string.channel_create, (d, w) -> {
-                    try {
-                        LocalStore.ChannelRec rec = ((MainActivity) requireActivity())
-                                .nostr().createChannel(input.getText().toString());
-                        Toast.makeText(requireContext(), R.string.channel_created, Toast.LENGTH_SHORT).show();
-                        reload();
-                        Fragment parent = getParentFragment();
-                        if (parent instanceof ShellFragment) {
-                            ((ShellFragment) parent).showChannel(rec.id);
-                        }
-                    } catch (Exception e) {
-                        Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        FormSheetFragment.newInstance(
+                TAG_CREATE,
+                getString(R.string.channel_create),
+                getString(R.string.channel_custom_desc),
+                getString(R.string.channel_create_hint),
+                null,
+                getString(R.string.channel_create_action),
+                null,
+                null
+        ).show(getChildFragmentManager(), "create_channel");
+    }
+
+    private void createChannel(String name) {
+        try {
+            LocalStore.ChannelRec rec = ((MainActivity) requireActivity())
+                    .nostr().createChannel(name);
+            Toast.makeText(requireContext(), R.string.channel_created, Toast.LENGTH_SHORT).show();
+            reload();
+            Fragment parent = getParentFragment();
+            if (parent instanceof ShellFragment) {
+                ((ShellFragment) parent).showServerRooms(rec.id);
+            }
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void acceptInvite(String channelId) {
@@ -99,7 +139,7 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
             reload();
             Fragment parent = getParentFragment();
             if (parent instanceof ShellFragment) {
-                ((ShellFragment) parent).showChannel(channelId);
+                ((ShellFragment) parent).showServerRooms(channelId);
             }
         } catch (Exception e) {
             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_SHORT).show();
@@ -115,19 +155,29 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
         }
     }
 
-    private void confirmDelete(String categoryId) {
+    private void confirmLeaveOrDelete(String categoryId) {
         Channels.Def def = Channels.byId(categoryId, SecApp.get().store());
-        new AlertDialog.Builder(requireContext())
-                .setTitle(R.string.channel_delete_title)
-                .setMessage(getString(R.string.channel_delete_msg) + "\n\n« " + def.title(requireContext()) + " »")
-                .setPositiveButton(R.string.channel_delete, (d, w) -> {
-                    int n = ((MainActivity) requireActivity()).nostr().deleteChannelLocal(categoryId);
-                    Toast.makeText(requireContext(),
-                            getString(R.string.channel_deleted, n), Toast.LENGTH_SHORT).show();
-                    reload();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        Identity me = SecApp.get().nostr().identity();
+        boolean owner = me != null && SecApp.get().store().isChannelStaff(categoryId, me.pubHex);
+        pendingActionId = categoryId;
+        pendingIsDelete = owner;
+        if (owner) {
+            ConfirmSheetFragment.newInstance(
+                    TAG_DELETE,
+                    getString(R.string.channel_delete_title),
+                    getString(R.string.channel_delete_msg) + "\n\n« " + def.title(requireContext()) + " »",
+                    getString(R.string.channel_delete),
+                    true
+            ).show(getChildFragmentManager(), "delete_channel");
+        } else {
+            ConfirmSheetFragment.newInstance(
+                    TAG_LEAVE,
+                    getString(R.string.channel_leave_title),
+                    getString(R.string.channel_leave_msg) + "\n\n« " + def.title(requireContext()) + " »",
+                    getString(R.string.channel_leave),
+                    true
+            ).show(getChildFragmentManager(), "leave_channel");
+        }
     }
 
     private void reload() {
@@ -246,11 +296,13 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
                 h.when.setText("");
                 h.dot.setVisibility(View.GONE);
                 h.when.setTextColor(h.itemView.getContext().getColor(R.color.muted));
+                h.preview.setTextColor(h.itemView.getContext().getColor(R.color.muted));
+                h.name.setTypeface(null, android.graphics.Typeface.NORMAL);
             } else {
                 String who = ProfileUi.nameFor(latest.pubkey, latest.pubkey);
                 String body = latest.content == null ? "" : latest.content.replace('\n', ' ');
-                h.preview.setText(who + " · " + body);
-                h.when.setText(TimeFmt.relative(latest.createdAt * 1000L));
+                h.preview.setText(who + ": " + body);
+                h.when.setText(TimeFmt.list(latest.createdAt * 1000L));
                 Identity me = SecApp.get().nostr().identity();
                 boolean mine = me != null && latest.pubkey != null
                         && latest.pubkey.equalsIgnoreCase(me.pubHex);
@@ -258,6 +310,11 @@ public class ChannelsFragment extends Fragment implements NostrService.UiListene
                 h.dot.setVisibility(unread ? View.VISIBLE : View.GONE);
                 h.when.setTextColor(h.itemView.getContext().getColor(
                         unread ? R.color.accent : R.color.muted));
+                h.preview.setTextColor(h.itemView.getContext().getColor(
+                        unread ? R.color.ink : R.color.muted));
+                h.name.setTypeface(null, unread
+                        ? android.graphics.Typeface.BOLD
+                        : android.graphics.Typeface.NORMAL);
             }
             h.itemView.setOnClickListener(v -> open.open(d.id));
             h.itemView.setOnLongClickListener(v -> {

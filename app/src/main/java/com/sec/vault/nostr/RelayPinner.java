@@ -13,10 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import javax.net.ssl.HttpsURLConnection;
-import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLSession;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 
 import okhttp3.CertificatePinner;
 import okhttp3.OkHttpClient;
@@ -55,7 +52,8 @@ public final class RelayPinner {
     }
 
     private boolean learnOrVerify(String hostname, SSLSession session) {
-        if (hostname == null || hostname.isEmpty()) return true;
+        // Fail closed: a connection we cannot attribute to a host cannot be pinned.
+        if (hostname == null || hostname.isEmpty()) return false;
         try {
             Certificate[] certs = session.getPeerCertificates();
             if (certs == null || certs.length == 0) return false;

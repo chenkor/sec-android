@@ -8,24 +8,32 @@ public final class TimeFmt {
     private TimeFmt() {}
 
     public static String relative(long tsMs) {
+        return list(tsMs);
+    }
+
+    /** Telegram-style list timestamp: HH:mm / Yesterday / weekday / d MMM. */
+    public static String list(long tsMs) {
         if (tsMs <= 0) return "";
-        long now = System.currentTimeMillis();
-        long diff = Math.max(0, now - tsMs);
-        if (diff < TimeUnit.MINUTES.toMillis(1)) return "just now";
-        if (diff < TimeUnit.HOURS.toMillis(1)) {
-            long m = TimeUnit.MILLISECONDS.toMinutes(diff);
-            return m + " min ago";
+        java.util.Calendar then = java.util.Calendar.getInstance();
+        then.setTimeInMillis(tsMs);
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        if (sameDay(then, now)) {
+            return clock(tsMs);
         }
-        if (diff < TimeUnit.DAYS.toMillis(1)) {
-            long h = TimeUnit.MILLISECONDS.toHours(diff);
-            return h + " h ago";
-        }
+        java.util.Calendar y = (java.util.Calendar) now.clone();
+        y.add(java.util.Calendar.DAY_OF_YEAR, -1);
+        if (sameDay(then, y)) return "Yesterday";
+        long diff = Math.max(0, now.getTimeInMillis() - tsMs);
         if (diff < TimeUnit.DAYS.toMillis(7)) {
-            long d = TimeUnit.MILLISECONDS.toDays(diff);
-            return d + " d ago";
+            return new java.text.SimpleDateFormat("EEE", Locale.ENGLISH)
+                    .format(new java.util.Date(tsMs));
         }
-        java.text.SimpleDateFormat df = new java.text.SimpleDateFormat("d MMM", Locale.ENGLISH);
-        return df.format(new java.util.Date(tsMs));
+        if (then.get(java.util.Calendar.YEAR) == now.get(java.util.Calendar.YEAR)) {
+            return new java.text.SimpleDateFormat("d MMM", Locale.ENGLISH)
+                    .format(new java.util.Date(tsMs));
+        }
+        return new java.text.SimpleDateFormat("d MMM yyyy", Locale.ENGLISH)
+                .format(new java.util.Date(tsMs));
     }
 
     public static String clock(long tsMs) {
@@ -42,7 +50,7 @@ public final class TimeFmt {
         if (sameDay(then, now)) return "Today";
         now.add(java.util.Calendar.DAY_OF_YEAR, -1);
         if (sameDay(then, now)) return "Yesterday";
-        return new java.text.SimpleDateFormat("EEEE d MMMM", Locale.ENGLISH)
+        return new java.text.SimpleDateFormat("MMMM d", Locale.ENGLISH)
                 .format(new java.util.Date(tsMs));
     }
 

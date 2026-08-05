@@ -13,12 +13,13 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.sec.vault.R;
 
-/** Shared chat composer: IME lift, send enable, actionSend. */
+/** Shared chat composer: IME lift, mic ↔ send swap, actionSend. */
 final class ChatComposer {
     private ChatComposer() {}
 
     static void bind(View root, EditText input, ImageButton send, Runnable onSend) {
         View composer = root.findViewById(R.id.composerBar);
+        ImageButton mic = root.findViewById(R.id.btnMic);
         final int baseBottom = composer != null ? composer.getPaddingBottom() : 0;
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -39,7 +40,13 @@ final class ChatComposer {
         Runnable refreshSend = () -> {
             boolean ok = input.getText() != null && !input.getText().toString().trim().isEmpty();
             send.setEnabled(ok);
-            send.setAlpha(ok ? 1f : 0.35f);
+            if (ok) {
+                send.setVisibility(View.VISIBLE);
+                if (mic != null) mic.setVisibility(View.GONE);
+            } else {
+                send.setVisibility(View.GONE);
+                if (mic != null) mic.setVisibility(View.VISIBLE);
+            }
         };
         refreshSend.run();
         input.addTextChangedListener(new TextWatcher() {

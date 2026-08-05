@@ -4,11 +4,32 @@ plugins {
     id("com.android.application")
 }
 
+/**
+ * Signing credentials. Environment variables win over keystore.properties so CI
+ * and release machines never need the passwords written to disk. Keep the
+ * properties file only for local convenience; it must stay out of version
+ * control (see .gitignore).
+ */
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+
+fun signingValue(env: String, prop: String): String? =
+    System.getenv(env) ?: keystoreProperties[prop] as String?
+
+val signingStoreFile = signingValue("SEC_KEYSTORE_FILE", "storeFile")
+val signingStorePassword = signingValue("SEC_KEYSTORE_PASSWORD", "storePassword")
+val signingKeyAlias = signingValue("SEC_KEY_ALIAS", "keyAlias")
+val signingKeyPassword = signingValue("SEC_KEY_PASSWORD", "keyPassword")
+
+val hasReleaseSigning =
+    signingStoreFile != null &&
+        signingStorePassword != null &&
+        signingKeyAlias != null &&
+        signingKeyPassword != null &&
+        rootProject.file(signingStoreFile).exists()
 
 android {
     namespace = "com.sec.vault"
@@ -29,11 +50,14 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
+            if (hasReleaseSigning) {
+                storeFile = rootProject.file(signingStoreFile!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
@@ -46,26 +70,30 @@ android {
         }
         release {
             isMinifyEnabled = true
-            // Resource shrinker runs after R8 — skip for faster iteration; size hit is small.
+            // Resource shrinker runs after R8. Skip for faster iteration; size hit is small.
             isShrinkResources = false
             isDebuggable = false
             isJniDebuggable = false
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
-            // Non-optimize rules: still minify/obfuscate, ~30–50% less R8 time than -optimize.
+            // Never silently fall back to the debug key: it is a well-known
+            // keypair, so a debug-signed "release" is trivially impersonated.
+            // Without credentials the build produces an unsigned APK instead.
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
+            // Non-optimize rules: still minify/obfuscate, ~30. 50% less R8 time than -optimize.
             proguardFiles(
                 getDefaultProguardFile("proguard-android.txt"),
                 "proguard-rules.pro"
             )
         }
-        // Signed like release, no R8 — for quick USB installs while iterating.
+        // Quick USB installs while iterating: no R8, and deliberately *not*
+        // release-signed or release-named, so it can never be mistaken for a
+        // shippable build or installed over the real one.
         create("releaseFast") {
             initWith(getByName("release"))
+            applicationIdSuffix = ".fast"
+            versionNameSuffix = "-fast"
             isMinifyEnabled = false
             isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
     }
@@ -111,7 +139,7 @@ dependencies {
     implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.security:security-crypto:1.1.0-alpha07")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.camera:camera-camera2:1.3.4")
     implementation("androidx.camera:camera-lifecycle:1.3.4")
@@ -123,7 +151,7 @@ dependencies {
     implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.15.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
 
-    // Embedded Tor (no Orbot) — SOCKS/HTTP tunnel inside the APK
+    // Embedded Tor (no Orbot). SOCKS/HTTP tunnel inside the APK
     implementation("info.guardianproject:tor-android:0.4.8.17")
     implementation("info.guardianproject:jtorctl:0.4.5.7")
     implementation("androidx.localbroadcastmanager:localbroadcastmanager:1.1.0")

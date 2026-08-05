@@ -1,5 +1,8 @@
 package com.sec.vault.ui;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,6 +12,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.biometric.BiometricManager;
@@ -19,6 +24,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.imageview.ShapeableImageView;
 import com.sec.vault.BuildConfig;
 import com.sec.vault.R;
 import com.sec.vault.SecApp;
@@ -31,6 +37,14 @@ import javax.crypto.Cipher;
 public class GateFragment extends Fragment {
     private boolean showImport;
     private ScrollView scroll;
+    private TextView errorView;
+    private boolean autoUnlockTried;
+
+    private ShapeableImageView createAvatar;
+    private byte[] pendingAvatar;
+
+    private final ActivityResultLauncher<String> pickImage =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::onImagePicked);
 
     @Nullable
     @Override
@@ -42,24 +56,38 @@ public class GateFragment extends Fragment {
         TextView btn = v.findViewById(R.id.btnEnter);
         EditText passwordField = v.findViewById(R.id.passwordField);
         EditText importKey = v.findViewById(R.id.importKey);
+        EditText nameField = v.findViewById(R.id.nameField);
+        View identityCreate = v.findViewById(R.id.identityCreate);
+        View avatarTap = v.findViewById(R.id.avatarTap);
+        createAvatar = v.findViewById(R.id.createAvatar);
         TextView toggle = v.findViewById(R.id.btnToggleImport);
         TextView err = v.findViewById(R.id.gateError);
+        errorView = err;
+        TextView title = v.findViewById(R.id.gateTitle);
         TextView sub = v.findViewById(R.id.gateSubtitle);
         TextView version = v.findViewById(R.id.gateVersion);
         View form = v.findViewById(R.id.gateForm);
 
         boolean has = act.vault().hasAccount();
-        btn.setText(has ? R.string.unlock : R.string.create_account);
+        btn.setText(has ? R.string.unlock : R.string.create_identity);
+        title.setText(has ? "Welcome back" : "Create your vault");
         sub.setText(has ? R.string.gate_unlock_sub : R.string.gate_create_sub);
         version.setText("SEC · " + BuildConfig.VERSION_NAME);
 
+        identityCreate.setVisibility(has ? View.GONE : View.VISIBLE);
         boolean needPwd = has && act.vault().isPasswordRequired();
         passwordField.setVisibility(needPwd ? View.VISIBLE : View.GONE);
         toggle.setVisibility(has ? View.GONE : View.VISIBLE);
 
+        if (!has) {
+            createAvatar.setImageBitmap(Identicon.render("sec", 256));
+            avatarTap.setOnClickListener(view -> pickImage.launch("image/*"));
+        }
+
         applyImeInsets(root, form);
         keepVisibleAboveKeyboard(passwordField);
         keepVisibleAboveKeyboard(importKey);
+        keepVisibleAboveKeyboard(nameField);
 
         toggle.setOnClickListener(view -> {
             showImport = !showImport;
@@ -79,16 +107,47 @@ public class GateFragment extends Fragment {
         btn.setOnClickListener(view -> {
             Motion.press(btn);
             err.setText("");
+            String pwd = passwordField.getText() == null ? "" : passwordField.getText().toString();
             if (!has) {
-                createOrImport(act, importKey, err);
+                String name = nameField.getText() == null ? "" : nameField.getText().toString().trim();
+                createOrImport(act, importKey, name, err);
                 return;
             }
-            String pwd = passwordField.getText() == null ? "" : passwordField.getText().toString();
             unlockFlow(act, pwd, err);
         });
 
         Motion.enterGate(v);
         return v;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        maybeAutoUnlock();
+    }
+
+    @Override
+    public void onDestroyView() {
+        errorView = null;
+        scroll = null;
+        createAvatar = null;
+        super.onDestroyView();
+    }
+
+    /**
+     * Only a password can't be answered for the user. Without one the gate is a single
+     * ceremonial tap, so open the vault directly. Where a fingerprint gate exists,
+     * raise it straight away instead of asking for a tap first.
+     */
+    private void maybeAutoUnlock() {
+        if (autoUnlockTried || errorView == null || !isAdded()) return;
+        MainActivity act = (MainActivity) requireActivity();
+        Vault vault = act.vault();
+        if (!act.gateMayAutoUnlock() || !vault.hasAccount() || vault.isPasswordRequired()) return;
+        autoUnlockTried = true;
+        errorView.post(() -> {
+            if (isAdded() && errorView != null) unlockFlow(act, "", errorView);
+        });
     }
 
     private void unlockFlow(MainActivity act, String pwd, TextView err) {
@@ -106,8 +165,14 @@ public class GateFragment extends Fragment {
 
     private void unlockWithPassword(MainActivity act, String pwd, TextView err) {
         try {
+            if (act.vault().matchesDuress(pwd)) {
+                MainActivity.panicWipe(act);
+                err.setText("Wrong password");
+                Motion.start(err, R.anim.fade_slide_up);
+                return;
+            }
             Vault.UnlockResult res = act.vault().unlock(pwd);
-            enterApp(act, res);
+            enterApp(act, res, null, null);
         } catch (Exception e) {
             err.setText(e.getMessage() == null ? "error" : e.getMessage());
             Motion.start(err, R.anim.fade_slide_up);
@@ -127,7 +192,7 @@ public class GateFragment extends Fragment {
                                         ? result.getCryptoObject().getCipher() : null;
                                 if (c == null) throw new IllegalStateException("Missing cipher");
                                 Vault.UnlockResult res = act.vault().completeBiometricUnlockPacked(c);
-                                enterApp(act, res);
+                                enterApp(act, res, null, null);
                             } catch (Exception e) {
                                 err.setText(e.getMessage() == null ? "error" : e.getMessage());
                             }
@@ -144,11 +209,11 @@ public class GateFragment extends Fragment {
                         }
                     });
             BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock SEC")
-                    .setSubtitle("Keystore key protected by biometrics")
-                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+                   .setTitle("Unlock SEC")
+                   .setSubtitle("Keystore key protected by biometrics")
+                   .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
                             | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-                    .build();
+                   .build();
             prompt.authenticate(info, new BiometricPrompt.CryptoObject(cipher));
         } catch (Exception e) {
             err.setText(e.getMessage() == null ? "Biometrics unavailable" : e.getMessage());
@@ -174,6 +239,7 @@ public class GateFragment extends Fragment {
     }
 
     private void keepVisibleAboveKeyboard(EditText field) {
+        if (field == null) return;
         field.setOnFocusChangeListener((v, hasFocus) -> {
             if (hasFocus) v.postDelayed(() -> scrollToView(v), 120);
         });
@@ -200,11 +266,11 @@ public class GateFragment extends Fragment {
         return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
-    private void createOrImport(MainActivity act, EditText importKey, TextView err) {
+    private void createOrImport(MainActivity act, EditText importKey, String name, TextView err) {
         try {
             Vault.UnlockResult res;
             String secret = importKey.getText() == null ? "" : importKey.getText().toString();
-            // Wipe field immediately — no lingering nsec/hex in the widget.
+            // Wipe field immediately. No lingering nsec/hex in the widget.
             importKey.setText("");
             if (importKey.getText() != null) importKey.getText().clear();
             if (!secret.trim().isEmpty()) {
@@ -213,7 +279,9 @@ public class GateFragment extends Fragment {
                 res = act.vault().create();
             }
             secret = null;
-            enterApp(act, res);
+            byte[] avatar = pendingAvatar;
+            pendingAvatar = null;
+            enterApp(act, res, name, avatar);
         } catch (Exception e) {
             importKey.setText("");
             err.setText(e.getMessage() == null ? "error" : e.getMessage());
@@ -221,22 +289,71 @@ public class GateFragment extends Fragment {
         }
     }
 
-    private void enterApp(MainActivity act, Vault.UnlockResult res) {
+    private void enterApp(MainActivity act, Vault.UnlockResult res,
+                          @Nullable String displayName, @Nullable byte[] avatarJpeg) {
         try {
             SecApp.get().store().unlock(res.dataKey);
+            com.sec.vault.net.VoiceIo.sealLegacyPlaintext(requireContext(), res.dataKey);
             act.circles().preferStoreIdentity(res.identity);
-            act.nostr().start(act.vault().getIdentity());
-            Toast.makeText(requireContext(), "Unlocked", Toast.LENGTH_SHORT).show();
-            act.showShell();
+            if (displayName != null && !displayName.isEmpty()) {
+                SecApp.get().store().setDisplayName(displayName);
+            }
+            if (avatarJpeg != null && avatarJpeg.length > 0) {
+                SecApp.get().store().setAvatarBytes(avatarJpeg);
+            }
+            finishEnter(act);
         } catch (Exception e) {
             Toast.makeText(requireContext(), e.getMessage(), Toast.LENGTH_LONG).show();
             act.lockEverything();
         }
     }
 
+    private void finishEnter(MainActivity act) {
+        try {
+            act.nostr().start(act.vault().getIdentity());
+        } catch (Exception e) {
+            // Vault is open. A relay failure must never send the user back to the gate
+            // (that caused a second fingerprint prompt after account switch).
+            Toast.makeText(requireContext(),
+                    e.getMessage() == null ? "Network error" : e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+        if (!SecApp.get().store().stealthQuiet()) {
+            Toast.makeText(requireContext(), "Unlocked", Toast.LENGTH_SHORT).show();
+        }
+        act.showShell();
+    }
+
+    private void onImagePicked(Uri uri) {
+        if (uri == null || !isAdded()) return;
+        final android.content.Context appCtx = requireContext().getApplicationContext();
+        new Thread(() -> {
+            try {
+                byte[] data = ProfileUi.avatarBytesFromUri(appCtx, uri);
+                Bitmap preview = BitmapFactory.decodeByteArray(data, 0, data.length);
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded() || createAvatar == null) return;
+                    pendingAvatar = data;
+                    createAvatar.setContentPadding(0, 0, 0, 0);
+                    createAvatar.setPadding(0, 0, 0, 0);
+                    createAvatar.setImageBitmap(preview);
+                });
+            } catch (Exception e) {
+                if (!isAdded()) return;
+                requireActivity().runOnUiThread(() -> {
+                    if (!isAdded()) return;
+                    Toast.makeText(requireContext(),
+                            e.getMessage() == null ? "Could not read image" : e.getMessage(),
+                            Toast.LENGTH_SHORT).show();
+                });
+            }
+        }, "avatar-pick").start();
+    }
+
     private void runBiometricUiThen(Runnable onSuccess, TextView err) {
         int can = BiometricManager.from(requireContext())
-                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG
+               .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG
                         | BiometricManager.Authenticators.BIOMETRIC_WEAK
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         if (can != BiometricManager.BIOMETRIC_SUCCESS) {
@@ -262,12 +379,12 @@ public class GateFragment extends Fragment {
                     }
                 });
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Unlock SEC")
-                .setSubtitle("Fingerprint or device lock")
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
+               .setTitle("Unlock SEC")
+               .setSubtitle("Fingerprint or device lock")
+               .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG
                         | BiometricManager.Authenticators.BIOMETRIC_WEAK
                         | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-                .build();
+               .build();
         prompt.authenticate(info);
     }
 }

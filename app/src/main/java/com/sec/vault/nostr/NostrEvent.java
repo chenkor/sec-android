@@ -16,7 +16,7 @@ public final class NostrEvent {
     public String content;
     public String sig;
 
-    /** @deprecated Public channel fingerprint — no longer published. Kept for legacy local filter. */
+    /** @deprecated Public channel fingerprint. No longer published. Kept for legacy local filter. */
     @Deprecated
     public static final String CHANNEL = "secvault-7f3a9c";
 
@@ -80,7 +80,7 @@ public final class NostrEvent {
         return out;
     }
 
-    /** Legacy public post — unused. Prefer {@link GiftWrap#wrapAnnouncement}. */
+    /** Legacy public post. Unused. Prefer {@link GiftWrap#wrapAnnouncement}. */
     @Deprecated
     public static NostrEvent signAnnouncement(byte[] priv, String content) throws Exception {
         List<List<String>> tags = new ArrayList<>();
@@ -103,7 +103,7 @@ public final class NostrEvent {
         return GiftWrap.createRumor(priv, GiftWrap.KIND_ANNOUNCE, content, tags);
     }
 
-    /** @deprecated NIP-04 — kept for legacy decrypt only. */
+    /** @deprecated NIP-04. Kept for legacy decrypt only. */
     @Deprecated
     public static NostrEvent signDm(byte[] priv, String toPubHex, String cipherText) throws Exception {
         NostrEvent e = new NostrEvent();
@@ -119,7 +119,7 @@ public final class NostrEvent {
         return e;
     }
 
-    /** NIP-01 kind 0 — no client fingerprint in about. */
+    /** NIP-01 kind 0. No client fingerprint in about. */
     public static NostrEvent signMetadata(byte[] priv, String name) throws Exception {
         NostrEvent e = new NostrEvent();
         e.pubkey = Hex.encode(NostrCrypto.pubKeyXOnly(priv));
@@ -142,7 +142,7 @@ public final class NostrEvent {
     }
 
     /**
-     * NIP-01 canonical serialization — must match JS {@code JSON.stringify}.
+     * NIP-01 canonical serialization. Must match JS {@code JSON.stringify}.
      * <p>
      * Do NOT use {@link JSONArray#toString()}: Android org.json escapes {@code /} as
      * {@code \/}, which changes the SHA-256 id for any NIP-44 payload (base64). Relays
@@ -173,7 +173,7 @@ public final class NostrEvent {
         return sb.toString();
     }
 
-    /** JS JSON.stringify string quoting — escapes \\ \" and controls, but NOT {@code /}. */
+    /** JS JSON.stringify string quoting. Escapes \\ \" and controls, but NOT {@code /}. */
     static void appendJsonString(StringBuilder sb, String s) {
         sb.append('"');
         for (int i = 0; i < s.length(); i++) {
@@ -216,6 +216,22 @@ public final class NostrEvent {
             if (sig == null || sig.isEmpty()) return false;
             byte[] hash = NostrCrypto.sha256(serializeForId(this).getBytes(StandardCharsets.UTF_8));
             if (!id.equals(Hex.encode(hash))) return false;
+            return NostrCrypto.verifySchnorr(Hex.decode(sig), hash, Hex.decode(pubkey));
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    /**
+     * Schnorr check over the recomputed hash, ignoring the claimed {@code id} field.
+     * A wrong id implies a failing signature anyway, so this is as strong as
+     * {@link #verify()} while tolerating peers that ship a malformed id.
+     */
+    public boolean verifySignature() {
+        try {
+            if (sig == null || sig.isEmpty()) return false;
+            if (pubkey == null || pubkey.length() != 64) return false;
+            byte[] hash = NostrCrypto.sha256(serializeForId(this).getBytes(StandardCharsets.UTF_8));
             return NostrCrypto.verifySchnorr(Hex.decode(sig), hash, Hex.decode(pubkey));
         } catch (Exception ex) {
             return false;

@@ -57,9 +57,12 @@ public class MessagesFragment extends Fragment implements NostrService.UiListene
 
     private void reload() {
         LocalStore store = SecApp.get().store();
+        // inbox() first: purges leaked CS:/CM: control rows and scrubs contact previews.
+        List<LocalStore.ChatMessage> inbox = store.inbox();
         Map<String, LocalStore.Contact> map = new HashMap<>();
         for (LocalStore.Contact c : store.contacts()) map.put(c.pubkey, c);
-        for (LocalStore.ChatMessage m : store.inbox()) {
+        for (LocalStore.ChatMessage m : inbox) {
+            if (m == null || m.peer == null) continue;
             LocalStore.Contact c = map.get(m.peer);
             if (c == null) {
                 c = new LocalStore.Contact();
@@ -120,21 +123,23 @@ public class MessagesFragment extends Fragment implements NostrService.UiListene
             h.name.setText(ProfileUi.nameFor(c.pubkey, seed));
             h.preview.setText(previewLabel(h.itemView.getContext(), c.lastText));
             long ts = Math.max(c.lastTs, c.addedAt);
-            h.when.setText(TimeFmt.relative(ts));
+            h.when.setText(TimeFmt.list(ts));
             h.avatar.setImageBitmap(ProfileUi.avatarFor(c.pubkey, 128));
 
             int unread = SecApp.get().store().unreadDmCount(c.pubkey);
             boolean hasUnread = unread > 0;
-            h.dot.setVisibility(hasUnread ? View.VISIBLE : View.GONE);
+            if (h.dot != null) h.dot.setVisibility(View.GONE);
             if (hasUnread) {
                 h.badge.setVisibility(View.VISIBLE);
                 h.badge.setText(unread > 99 ? "99+" : String.valueOf(unread));
                 h.preview.setTextColor(h.itemView.getContext().getColor(R.color.ink));
                 h.when.setTextColor(h.itemView.getContext().getColor(R.color.accent));
+                h.name.setTypeface(null, android.graphics.Typeface.BOLD);
             } else {
                 h.badge.setVisibility(View.GONE);
                 h.preview.setTextColor(h.itemView.getContext().getColor(R.color.muted));
                 h.when.setTextColor(h.itemView.getContext().getColor(R.color.muted));
+                h.name.setTypeface(null, android.graphics.Typeface.NORMAL);
             }
             h.itemView.setOnClickListener(v -> open.open(c.pubkey));
         }

@@ -3,14 +3,16 @@
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 -keepattributes RuntimeVisibleAnnotations,RuntimeInvisibleAnnotations
 
-# App models used by Gson / JSON
+# Line numbers stay usable via the mapping file, but the original file names are
+# replaced so the APK does not hand out the source layout.
+-renamesourcefileattribute SEC
+
+# App models used by Gson. Only the field names need to survive. Gson maps JSON
+# keys to fields, so the classes themselves can still be renamed. Keeping the
+# whole class (methods included) would needlessly expose the data model.
 -keepclassmembers class com.sec.vault.data.LocalStore$** {
     <fields>;
 }
--keep class com.sec.vault.data.LocalStore$Contact { *; }
--keep class com.sec.vault.data.LocalStore$ChatMessage { *; }
--keep class com.sec.vault.nostr.NostrEvent { *; }
--keep class com.sec.vault.crypto.Identity { *; }
 
 # Native secp256k1
 -keep class fr.acinq.secp256k1.** { *; }

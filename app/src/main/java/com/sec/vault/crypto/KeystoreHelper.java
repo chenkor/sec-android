@@ -17,8 +17,8 @@ import javax.crypto.spec.GCMParameterSpec;
 /**
  * Android Keystore AES-GCM helpers.
  * <ul>
- *   <li>{@code sec_vault_master_v1} — device-bound, no per-use auth (legacy / unlocked device)</li>
- *   <li>{@code sec_vault_auth_v2} — requires biometric/credential for every decrypt</li>
+ *. <li>{@code sec_vault_master_v1}. Device-bound, no per-use auth (legacy / unlocked device)</li>
+ *. <li>{@code sec_vault_auth_v2}. Requires biometric/credential for every decrypt</li>
  * </ul>
  */
 public final class KeystoreHelper {
@@ -53,6 +53,20 @@ public final class KeystoreHelper {
         }
     }
 
+    public static void deleteLegacyKey() {
+        try {
+            KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
+            ks.load(null);
+            if (ks.containsAlias(ALIAS_LEGACY)) ks.deleteEntry(ALIAS_LEGACY);
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static void deleteAllVaultKeys() {
+        deleteAuthKey();
+        deleteLegacyKey();
+    }
+
     private static boolean hasAlias(String alias) throws Exception {
         KeyStore ks = KeyStore.getInstance(ANDROID_KEYSTORE);
         ks.load(null);
@@ -65,10 +79,16 @@ public final class KeystoreHelper {
         KeyGenParameterSpec.Builder b = new KeyGenParameterSpec.Builder(
                 alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setRandomizedEncryptionRequired(true);
+               .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+               .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+               .setKeySize(256)
+               .setRandomizedEncryptionRequired(true);
+
+        // Neither key may be used while the screen is locked. For the legacy key
+        // this is the only barrier against an attacker with the device in hand.
+        if (Build.VERSION.SDK_INT >= 28) {
+            b.setUnlockedDeviceRequired(true);
+        }
 
         if (requireAuth) {
             b.setUserAuthenticationRequired(true);
@@ -79,6 +99,12 @@ public final class KeystoreHelper {
             } else {
                 // Every cryptographic use requires auth.
                 b.setUserAuthenticationValidityDurationSeconds(-1);
+            }
+            // Enrolling a new biometric already requires the device credential,
+            // which this key also accepts. So invalidating here would destroy
+            // vaults without adding protection.
+            if (Build.VERSION.SDK_INT >= 24) {
+                b.setInvalidatedByBiometricEnrollment(false);
             }
         } else {
             b.setUserAuthenticationRequired(false);
@@ -126,6 +152,32 @@ public final class KeystoreHelper {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, getKey(alias), new GCMParameterSpec(GCM_TAG, iv));
         return cipher.doFinal(ct);
+    }
+
+    /**
+     * Prepare a Cipher for biometric encrypt into an auth-bound blob.
+     * Pass it to {@link androidx.biometric.BiometricPrompt} as a CryptoObject,
+     * then call {@link #finishEncrypt(Cipher, byte[])} after success.
+     * Do not call {@link Cipher#doFinal} without a prompt. Auth-bound keys
+     * require user authentication for every use.
+     */
+    public static Cipher beginAuthEncrypt() throws Exception {
+        ensureAuthKey();
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, getKey(ALIAS_AUTH));
+        return cipher;
+    }
+
+    public static String finishEncrypt(Cipher cipher, byte[] plaintext) throws Exception {
+        byte[] iv = cipher.getIV();
+        if (iv == null || iv.length != GCM_IV) {
+            throw new IllegalStateException("Missing GCM IV");
+        }
+        byte[] ct = cipher.doFinal(plaintext);
+        ByteBuffer buf = ByteBuffer.allocate(iv.length + ct.length);
+        buf.put(iv);
+        buf.put(ct);
+        return Base64.encodeToString(buf.array(), Base64.NO_WRAP);
     }
 
     /**

@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingVertical="2dp">
+    android:paddingVertical="1dp">
 
     <TextView
         android:id="@+id/dayChip"
@@ -13,13 +13,10 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginVertical="10dp"
         android:background="@drawable/bg_day_chip"
-        android:fontFamily="monospace"
-        android:letterSpacing="0.08"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="3dp"
-        android:textAllCaps="true"
+        android:paddingVertical="4dp"
         android:textColor="@color/muted"
-        android:textSize="10sp"
+        android:textSize="12sp"
         android:visibility="gone" />
 
     <LinearLayout
@@ -27,7 +24,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="end"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingVertical="1dp">
 
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/bubbleAvatar"
@@ -52,11 +50,11 @@
                 android:id="@+id/bubbleAuthor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="2dp"
+                android:layout_marginStart="4dp"
                 android:layout_marginBottom="2dp"
-                android:fontFamily="monospace"
+                android:fontFamily="sans-serif-medium"
                 android:textColor="@color/accent"
-                android:textSize="10sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -65,23 +63,24 @@
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_bubble_out"
                 android:orientation="vertical"
-                android:paddingHorizontal="12dp"
-                android:paddingTop="9dp"
-                android:paddingBottom="8dp">
+                android:paddingStart="12dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp">
 
                 <TextView
                     android:id="@+id/bubbleText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="2dp"
+                    android:lineSpacingMultiplier="1.2"
                     android:textColor="@color/ink"
-                    android:textSize="14sp" />
+                    android:textSize="15sp" />
 
                 <LinearLayout
                     android:id="@+id/linkEmbed"
                     android:layout_width="220dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:orientation="vertical"
                     android:visibility="gone">
 
@@ -92,7 +91,7 @@
                         android:adjustViewBounds="true"
                         android:background="@drawable/bg_embed_image_placeholder"
                         android:contentDescription="@string/link_embed_image"
-                        android:maxHeight="220dp"
+                        android:maxHeight="200dp"
                         android:scaleType="centerCrop"
                         android:visibility="gone" />
 
@@ -111,10 +110,10 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
+                            android:fontFamily="sans-serif-medium"
                             android:maxLines="1"
                             android:textColor="@color/accent"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
+                            android:textSize="13sp" />
 
                         <TextView
                             android:id="@+id/embedPath"
@@ -124,95 +123,90 @@
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:textColor="@color/muted"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/voiceRow"
-                    android:layout_width="200dp"
+                    android:layout_width="210dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
                     android:visibility="gone">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <ImageButton
+                        android:id="@+id/bubblePlay"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_voice_play"
+                        android:clickable="true"
+                        android:contentDescription="@string/play_voice"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_play"
+                        app:tint="#050605" />
+
+                    <com.sec.vault.ui.VoiceBarsView
+                        android:id="@+id/voiceBars"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/voiceDuration"
+                        android:layout_width="34dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:gravity="end"
+                        android:text="0:00"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
 
-                        <ImageButton
-                            android:id="@+id/bubblePlay"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_voice_play"
-                            android:contentDescription="@string/play_voice"
-                            android:padding="7dp"
-                            android:src="@drawable/ic_play"
-                            app:tint="#050605" />
-
-                        <TextView
-                            android:id="@+id/voiceLabel"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:fontFamily="monospace"
-                            android:letterSpacing="0.12"
-                            android:text="@string/voice_sig"
-                            android:textAllCaps="true"
-                            android:textColor="@color/accent"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/voiceDuration"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:text="0:00"
-                            android:textColor="@color/muted"
-                            android:textSize="11sp" />
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/voiceLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
 
                     <ProgressBar
                         android:id="@+id/voiceProgress"
                         style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="3dp"
-                        android:layout_marginTop="8dp"
-                        android:max="1000"
-                        android:progress="0"
-                        android:progressDrawable="@drawable/bg_voice_track" />
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
                 </LinearLayout>
-            </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:layout_marginTop="3dp"
-                android:layout_marginEnd="1dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/bubbleTime"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/muted"
-                    android:textSize="10sp" />
+                    android:layout_gravity="end"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/bubbleStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:fontFamily="monospace"
-                    android:textColor="@color/muted"
-                    android:textSize="10sp"
-                    android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/bubbleTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/bubbleStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

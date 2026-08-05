@@ -1,12 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Soft shield. Sits in the adaptive-icon safe zone -->
     <path
-        android:fillColor="#3DFF9A"
-        android:pathData="M34,70 L34,38 L50,38 L50,46 L42,46 L42,50 L49,50 L49,58 L42,58 L42,70 Z" />
+        android:fillColor="@color/accent"
+        android:pathData="M54,25 C54,25 75,34.5 75,34.5 L75,53.5 C75,68 64.5,78.5 54,84 C43.5,78.5 33,68 33,53.5 L33,34.5 C33,34.5 54,25 54,25 Z" />
+    <!-- Keyhole -->
     <path
-        android:fillColor="#3DFF9A"
-        android:pathData="M56,70 L56,38 L72,38 L72,46 L64,46 L64,70 Z" />
+        android:fillColor="@color/bg"
+        android:fillType="evenOdd"
+        android:pathData="M54,47.5 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0 M50,51 L58,51 L60,70.5 L48,70.5 Z" />
 </vector>

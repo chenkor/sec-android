@@ -15,7 +15,7 @@ dist/
 *.ap_
 *.dex
 
-# Signing secrets — NEVER commit
+# Signing secrets. NEVER commit
 keystore/
 keystore.properties
 *.jks
