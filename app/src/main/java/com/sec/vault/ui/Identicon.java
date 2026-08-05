@@ -72,7 +72,7 @@ public final class Identicon {
                 0xFFFFB020, // amber
                 0xFF5CE1FF, // ice
                 0xFFFF6B4A, // coral
-                0xFFE8FF57. // lime
+                0xFFE8FF57, // lime
         };
         int accent = accents[h % accents.length];
         int base = 0xFF101410;
