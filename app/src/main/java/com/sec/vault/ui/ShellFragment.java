@@ -363,10 +363,12 @@ public class ShellFragment extends Fragment implements NostrService.UiListener {
         setTitle(t);
         // Hide dock immediately so it never sits over the composer.
         setChromeVisible(false);
+        // commitNow() is illegal with addToBackStack — use commit + flush.
         Motion.withSlideForward(getChildFragmentManager().beginTransaction())
                .replace(R.id.content, f)
                .addToBackStack(f.getClass().getSimpleName())
-               .commitNow();
+               .commit();
+        getChildFragmentManager().executePendingTransactions();
         updateChrome();
     }
 
